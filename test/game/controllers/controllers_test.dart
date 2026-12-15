@@ -181,6 +181,21 @@ void main() {
       expect(game.board.isEmpty, isTrue);
     });
 
+    test('abort (e.g. pause mid-drag) returns the piece without placing', () {
+      final piece = game.tray[0]!;
+      drag.start(slot: 0, pointer: 1, position: const Offset(160, 600));
+      drag.move(pointer: 1, position: fingerFor(piece, 0, 0));
+      expect(drag.preview.value?.isValid, isTrue);
+      drag.abort();
+      expect(drag.phase, DragPhase.returning);
+      expect(drag.preview.value, isNull);
+      // The pointer lifting later must not place anything.
+      expect(drag.end(pointer: 1, position: fingerFor(piece, 0, 0)), isFalse);
+      expect(game.board.isEmpty, isTrue);
+      drag.abort(); // no-op when not dragging
+      expect(drag.phase, DragPhase.returning);
+    });
+
     test('cannot pick up from an empty slot', () {
       game.tryPlace(slot: 0, pieceId: 10, origin: const GridPoint(0, 0));
       expect(drag.start(slot: 0, pointer: 1, position: Offset.zero), isFalse);

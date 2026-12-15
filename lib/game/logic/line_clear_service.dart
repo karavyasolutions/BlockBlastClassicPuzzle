@@ -23,26 +23,39 @@ class CompletedLines {
   };
 }
 
-/// Line detection. Clearing and scoring are added in Phase 3.
+/// Finds and clears completed lines.
 abstract final class LineClearService {
   static CompletedLines findCompleted(Board board) {
-    final rows = <int>[
+    bool rowFull(int y) {
+      for (var x = 0; x < board.width; x++) {
+        if (!board.isOccupied(x, y)) return false;
+      }
+      return true;
+    }
+
+    bool columnFull(int x) {
+      for (var y = 0; y < board.height; y++) {
+        if (!board.isOccupied(x, y)) return false;
+      }
+      return true;
+    }
+
+    final rows = [
       for (var y = 0; y < board.height; y++)
-        if (List.generate(
-          board.width,
-          (x) => x,
-        ).every((x) => board.isOccupied(x, y)))
-          y,
+        if (rowFull(y)) y,
     ];
-    final columns = <int>[
+    final columns = [
       for (var x = 0; x < board.width; x++)
-        if (List.generate(
-          board.height,
-          (y) => y,
-        ).every((y) => board.isOccupied(x, y)))
-          x,
+        if (columnFull(x)) x,
     ];
     if (rows.isEmpty && columns.isEmpty) return CompletedLines.none;
     return CompletedLines(rows: rows, columns: columns);
+  }
+
+  /// Clears the union of all cells in [lines] in one operation, so cells
+  /// where rows and columns cross are removed exactly once.
+  static Board clear(Board board, CompletedLines lines) {
+    if (lines.isEmpty) return board;
+    return board.withCells({for (final p in lines.cells(board)) p: null});
   }
 }

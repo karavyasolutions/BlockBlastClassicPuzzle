@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/game_colors.dart';
 import '../logic/drop_targeting.dart';
 import '../models/board.dart';
 import '../rendering/board_painter.dart';
 import '../rendering/ghost_painter.dart';
+import '../rendering/block_theme.dart';
 
 /// Responsive square board: takes the largest square that fits the parent's
 /// constraints and computes cell size from it (no hard-coded coordinates).
@@ -18,7 +18,7 @@ class GameBoard extends StatelessWidget {
     required this.board,
     this.preview,
     this.paintKey,
-    this.palette = JewelPalette.jewel,
+    this.palette,
   });
 
   final Board board;
@@ -30,10 +30,12 @@ class GameBoard extends StatelessWidget {
   /// into board coordinates (see [BoardPainter.gridRect]).
   final GlobalKey? paintKey;
 
-  final JewelPalette palette;
+  /// Block theme; defaults to the app's active theme ([BlockThemeScope]).
+  final BlockTheme? palette;
 
   @override
   Widget build(BuildContext context) {
+    final palette = this.palette ?? BlockThemeScope.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final side = constraints.biggest.shortestSide;

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/game_colors.dart';
 import '../logic/drop_targeting.dart';
 import 'block_painting.dart';
 import 'board_painter.dart';
+import 'block_theme.dart';
 
 /// Separate layer above the board: drop ghost and "line ready" highlight.
 /// Repaints only when the preview target changes.
@@ -18,7 +18,7 @@ class GhostPainter extends CustomPainter {
   final DropPreview? preview;
   final int boardWidth;
   final int boardHeight;
-  final JewelPalette palette;
+  final BlockTheme palette;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -36,10 +36,11 @@ class GhostPainter extends CustomPainter {
 
     if (preview.isValid) {
       for (final p in preview.cells) {
-        BlockPainting.paintBlock(
+        BlockPainting.paintThemedBlock(
           canvas,
           cellRect(p.x, p.y),
-          palette[preview.color],
+          palette,
+          preview.color,
           opacity: 0.5,
         );
       }

@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../game/models/jewel_color.dart';
-
 /// Base palette from the design document plus the bright app backdrop.
 abstract final class GameColors {
   static const ruby = Color(0xFFFF6B6B);
@@ -28,24 +26,4 @@ abstract final class GameColors {
   static const backgroundBottom = Color(0xFFFFE1EC);
 
   static const trayCard = Color(0xCCFFFFFF);
-}
-
-/// Maps domain jewel colours to on-screen colours. Phase 6 themes (Candy,
-/// Wood, Neon) will provide alternative instances of this class.
-class JewelPalette {
-  const JewelPalette(this._colors);
-
-  static const jewel = JewelPalette({
-    JewelColor.ruby: GameColors.ruby,
-    JewelColor.amber: GameColors.amber,
-    JewelColor.topaz: GameColors.topaz,
-    JewelColor.emerald: GameColors.emerald,
-    JewelColor.aqua: GameColors.aqua,
-    JewelColor.sapphire: GameColors.sapphire,
-    JewelColor.amethyst: GameColors.amethyst,
-  });
-
-  final Map<JewelColor, Color> _colors;
-
-  Color operator [](JewelColor color) => _colors[color]!;
 }

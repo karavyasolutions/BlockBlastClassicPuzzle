@@ -1,45 +1,104 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/models/game_snapshot.dart';
+import '../logic/game_over_checker.dart';
 import '../logic/placement_validator.dart';
+import '../logic/piece_generator.dart';
+import '../logic/scoring_service.dart';
+import '../logic/turn_resolver.dart';
 import '../models/board.dart';
+import '../models/game_mode.dart';
 import '../models/grid_point.dart';
-import '../models/jewel_color.dart';
 import '../models/piece.dart';
-import '../models/piece_catalogue.dart';
 
 /// Source of truth for the running game. Widgets render this state and
 /// forward user actions; they never change the board directly.
 ///
-/// Phase 2 scope: placement and tray bookkeeping. Line clears and scoring
-/// arrive in Phase 3; the fair generator and game over in Phase 4.
+/// Turn order after a valid placement: place → clear lines → score/combo →
+/// mark piece used → refill when all three are used → game-over check.
 class GameController extends ChangeNotifier {
-  GameController({Random? random, Board? board, List<Piece?>? tray})
-    : _random = random ?? Random(),
-      _board = board ?? Board.empty() {
+  GameController({
+    PieceGenerator? generator,
+    Random? random,
+    Board? board,
+    List<Piece?>? tray,
+    int bestScore = 0,
+    this.mode = GameMode.classic,
+  }) : _generator = generator ?? PieceGenerator(random: random),
+       _board = board ?? Board.empty(),
+       _bestScore = bestScore,
+       _bestAtStart = bestScore {
     if (tray != null) {
-      if (tray.length != trayCapacity) {
-        throw ArgumentError('Tray must have $trayCapacity slots.');
-      }
+      _checkTray(tray);
       _tray = List.of(tray);
       _nextPieceId = tray.whereType<Piece>().fold(
         0,
         (m, p) => max(m, p.id + 1),
       );
+      if (_tray.every((p) => p == null)) _tray = _dealTray();
     } else {
       _tray = _dealTray();
     }
+    _updateGameOver();
+  }
+
+  /// Restores a saved game exactly as it was.
+  factory GameController.restore(
+    GameSnapshot snapshot, {
+    PieceGenerator? generator,
+    int bestScore = 0,
+  }) {
+    final c = GameController(
+      generator: generator,
+      board: snapshot.board,
+      tray: snapshot.tray,
+      bestScore: max(bestScore, snapshot.score),
+      mode: snapshot.mode,
+    );
+    c._score = snapshot.score;
+    c._linesCleared = snapshot.linesCleared;
+    c._combo = snapshot.combo;
+    c._nextPieceId = max(c._nextPieceId, snapshot.nextPieceId);
+    // A restored game keeps "new best" relative to the stored best.
+    c._bestAtStart = bestScore;
+    return c;
   }
 
   static const int trayCapacity = 3;
 
-  final Random _random;
+  final GameMode mode;
+  final PieceGenerator _generator;
   Board _board;
   late List<Piece?> _tray;
   int _nextPieceId = 0;
+  int _score = 0;
+  int _bestScore;
+  int _bestAtStart;
+  int _linesCleared = 0;
+  ComboState _combo = ComboState.none;
+  bool _isGameOver = false;
+  final _placements = StreamController<PlacementOutcome>.broadcast(sync: true);
 
   Board get board => _board;
+  int get score => _score;
+
+  /// Best score for this mode, including the current game.
+  int get bestScore => _bestScore;
+
+  /// Whether this game has beaten the best score it started with.
+  bool get isNewBest => _score > _bestAtStart;
+  int get linesCleared => _linesCleared;
+  ComboState get combo => _combo;
+
+  /// True when no remaining tray piece fits anywhere on the board.
+  bool get isGameOver => _isGameOver;
+
+  /// One event per successful placement, for line-clear/score feedback.
+  /// Emitted after state is updated.
+  Stream<PlacementOutcome> get placements => _placements.stream;
 
   /// Three slots; `null` marks a piece that has already been used.
   List<Piece?> get tray => List.unmodifiable(_tray);
@@ -54,6 +113,7 @@ class GameController extends ChangeNotifier {
     required int pieceId,
     required GridPoint origin,
   }) {
+    if (_isGameOver) return false;
     if (slot < 0 || slot >= trayCapacity) return false;
     final piece = _tray[slot];
     if (piece == null || piece.id != pieceId) return false;
@@ -61,35 +121,90 @@ class GameController extends ChangeNotifier {
       return false;
     }
 
-    _board = PlacementValidator.place(_board, piece, origin);
+    final result = TurnResolver.resolve(
+      board: _board,
+      piece: piece,
+      origin: origin,
+      combo: _combo,
+    );
+    final outcome = result.outcome;
+    _board = result.board;
+    _score += outcome.score.total;
+    if (_score > _bestScore) _bestScore = _score;
+    _linesCleared += outcome.lines.count;
+    _combo = outcome.score.comboAfter;
     _tray[slot] = null;
     if (_tray.every((p) => p == null)) _tray = _dealTray();
+    _updateGameOver();
     notifyListeners();
+    _placements.add(outcome);
     return true;
   }
 
-  // Temporary plain-random dealer; replaced by the fair, weighted
-  // PieceGenerator in Phase 4.
-  List<Piece?> _dealTray() => List.generate(
-    trayCapacity,
-    (_) => Piece(
-      id: _nextPieceId++,
-      shape: PieceCatalogue.all[_random.nextInt(PieceCatalogue.all.length)],
-      color: JewelColor.values[_random.nextInt(JewelColor.values.length)],
-    ),
+  /// Starts a fresh game in the same mode, keeping the best score.
+  void newGame() {
+    _board = Board.empty(width: _board.width, height: _board.height);
+    _score = 0;
+    _linesCleared = 0;
+    _combo = ComboState.none;
+    _bestAtStart = _bestScore;
+    _tray = _dealTray();
+    _updateGameOver();
+    notifyListeners();
+  }
+
+  /// Serialisable copy of the current game (for saving).
+  GameSnapshot snapshot() => GameSnapshot(
+    mode: mode,
+    board: _board,
+    tray: List.of(_tray),
+    score: _score,
+    linesCleared: _linesCleared,
+    combo: _combo,
+    nextPieceId: _nextPieceId,
   );
+
+  List<Piece?> _dealTray() {
+    final pieces = _generator.nextSet(
+      board: _board,
+      score: _score,
+      firstId: _nextPieceId,
+      count: trayCapacity,
+    );
+    _nextPieceId += pieces.length;
+    // Must be a nullable list: used slots are set to null.
+    return List<Piece?>.of(pieces);
+  }
+
+  void _updateGameOver() {
+    _isGameOver = GameOverChecker.isGameOver(_board, _tray);
+  }
+
+  static void _checkTray(List<Piece?> tray) {
+    if (tray.length != trayCapacity) {
+      throw ArgumentError('Tray must have $trayCapacity slots.');
+    }
+  }
+
+  @override
+  void dispose() {
+    _placements.close();
+    super.dispose();
+  }
 
   // ---- Development helpers (used by the debug menu only) ----
 
   void debugDealNewTray() {
     _tray = _dealTray();
+    _updateGameOver();
     notifyListeners();
   }
 
   void debugSetBoard(Board board) {
     _board = board;
+    _updateGameOver();
     notifyListeners();
   }
 
-  Random get debugRandom => _random;
+  Random get debugRandom => _generator.random;
 }

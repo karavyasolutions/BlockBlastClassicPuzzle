@@ -7,7 +7,7 @@ import '../../game/models/piece.dart';
 import '../../game/models/piece_catalogue.dart';
 import '../../game/widgets/piece_view.dart';
 
-/// Development screen that renders all 16 catalogue shapes with their IDs,
+/// Development screen that renders every catalogue shape with their IDs,
 /// size groups and cell coordinates, for visual verification.
 class ShapeGalleryScreen extends StatelessWidget {
   const ShapeGalleryScreen({super.key});

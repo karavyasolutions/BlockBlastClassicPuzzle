@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/game_colors.dart';
 import '../models/board.dart';
 import 'block_painting.dart';
+import 'block_theme.dart';
 
 /// Paints the board panel, empty slots and placed blocks.
 ///
@@ -14,7 +14,7 @@ class BoardPainter extends CustomPainter {
   static const double paddingFraction = 0.03;
 
   final Board board;
-  final JewelPalette palette;
+  final BlockTheme palette;
 
   /// Grid area (excluding frame padding) for a painter of [size]. Exposed so
   /// drag/drop code can map pointer positions to cells with the same geometry.
@@ -27,10 +27,10 @@ class BoardPainter extends CustomPainter {
     canvas.drawRRect(
       RRect.fromRectAndRadius(panel, Radius.circular(size.shortestSide * 0.05)),
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF26306A), GameColors.board],
+          colors: [palette.boardTop, palette.boardBottom],
         ).createShader(panel),
     );
 
@@ -48,9 +48,9 @@ class BoardPainter extends CustomPainter {
         );
         final color = board.cellAt(x, y);
         if (color == null) {
-          BlockPainting.paintEmptySlot(canvas, cell);
+          BlockPainting.paintEmptySlot(canvas, cell, color: palette.emptySlot);
         } else {
-          BlockPainting.paintBlock(canvas, cell, palette[color]);
+          BlockPainting.paintThemedBlock(canvas, cell, palette, color);
         }
       }
     }

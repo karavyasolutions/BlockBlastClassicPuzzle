@@ -96,7 +96,7 @@ class DragController extends ChangeNotifier {
     required int pointer,
     required Offset position,
   }) {
-    if (_phase != DragPhase.idle) return false;
+    if (_phase != DragPhase.idle || game.isGameOver) return false;
     if (slot < 0 || slot >= game.tray.length) return false;
     final piece = game.tray[slot];
     if (piece == null) return false;
@@ -146,6 +146,14 @@ class DragController extends ChangeNotifier {
   /// The system cancelled the pointer (e.g. app lost focus): return the piece.
   void cancel({required int pointer}) {
     if (_phase != DragPhase.dragging || pointer != _pointer) return;
+    _beginReturn();
+    notifyListeners();
+  }
+
+  /// Cancels any active drag regardless of pointer (e.g. the game was
+  /// paused mid-drag). The piece returns to the tray; nothing is placed.
+  void abort() {
+    if (_phase != DragPhase.dragging) return;
     _beginReturn();
     notifyListeners();
   }

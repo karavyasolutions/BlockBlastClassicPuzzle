@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/game_colors.dart';
 import '../controllers/drag_controller.dart';
 import 'piece_view.dart';
+import '../rendering/block_theme.dart';
 
 /// Wraps the play area and draws the lifted piece above everything.
 ///
@@ -14,7 +14,7 @@ class DragLayer extends StatefulWidget {
     required this.drag,
     required this.trayPieceRect,
     required this.child,
-    this.palette = JewelPalette.jewel,
+    this.palette,
     this.returnDuration = const Duration(milliseconds: 180),
   });
 
@@ -24,7 +24,9 @@ class DragLayer extends StatefulWidget {
   final Rect? Function(int slot) trayPieceRect;
 
   final Widget child;
-  final JewelPalette palette;
+
+  /// Block theme; defaults to the app's active theme ([BlockThemeScope]).
+  final BlockTheme? palette;
   final Duration returnDuration;
 
   @override

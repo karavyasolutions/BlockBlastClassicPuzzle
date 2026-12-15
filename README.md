@@ -1,3 +1,3 @@
-# jewel_lines
+# Block Blast Classic Puzzle
 
 A new Flutter project.

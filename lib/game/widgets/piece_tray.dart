@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme/game_colors.dart';
 import '../models/piece.dart';
 import 'piece_view.dart';
+import '../rendering/block_theme.dart';
 
 /// Raw pointer events for a tray slot (down, move, up, cancel).
 typedef SlotPointerHandler = void Function(int slot, PointerEvent event);
@@ -22,7 +23,7 @@ class PieceTray extends StatelessWidget {
     this.hiddenSlot,
     this.pieceKeys,
     this.onSlotPointer,
-    this.palette = JewelPalette.jewel,
+    this.palette,
   });
 
   /// Largest shape extent in cells; every slot reserves room for it so all
@@ -41,13 +42,15 @@ class PieceTray extends StatelessWidget {
   final List<GlobalKey>? pieceKeys;
 
   final SlotPointerHandler? onSlotPointer;
-  final JewelPalette palette;
+
+  /// Block theme; defaults to the app's active theme ([BlockThemeScope]).
+  final BlockTheme? palette;
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: GameColors.trayCard,
+        color: (palette ?? BlockThemeScope.of(context)).tray,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(

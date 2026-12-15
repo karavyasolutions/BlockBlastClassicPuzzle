@@ -12,7 +12,9 @@ class PieceShape {
     required this.name,
     required List<GridPoint> cells,
     required this.sizeGroup,
-  }) : cells = List.unmodifiable(cells),
+    String? family,
+  }) : family = family ?? id,
+       cells = List.unmodifiable(cells),
        width = cells.map((c) => c.x).reduce(_max) + 1,
        height = cells.map((c) => c.y).reduce(_max) + 1;
 
@@ -23,6 +25,7 @@ class PieceShape {
     required String name,
     required List<String> pattern,
     required SizeGroup sizeGroup,
+    String? family,
   }) {
     final cells = <GridPoint>[];
     for (var y = 0; y < pattern.length; y++) {
@@ -30,12 +33,23 @@ class PieceShape {
         if (pattern[y][x] == '#') cells.add(GridPoint(x, y));
       }
     }
-    return PieceShape(id: id, name: name, cells: cells, sizeGroup: sizeGroup);
+    return PieceShape(
+      id: id,
+      name: name,
+      cells: cells,
+      sizeGroup: sizeGroup,
+      family: family,
+    );
   }
 
   /// Stable identifier, safe to persist in save files.
   final String id;
   final String name;
+
+  /// Shapes that are the same piece in a different direction share a
+  /// family (e.g. all four T directions are family `t`). The generator
+  /// picks a family first, so adding directions doesn't flood the tray.
+  final String family;
   final List<GridPoint> cells;
   final SizeGroup sizeGroup;
 

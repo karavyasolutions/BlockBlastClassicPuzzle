@@ -120,9 +120,9 @@ void main() {
     expect(grid.left, closeTo(400 * BoardPainter.paddingFraction, 1e-9));
   });
 
-  testWidgets('shape gallery renders all 16 shapes', (tester) async {
+  testWidgets('shape gallery renders every catalogue shape', (tester) async {
     await _pumpAt(tester, const Size(800, 2400), const ShapeGalleryScreen());
     expect(tester.takeException(), isNull);
-    expect(find.byType(PieceView), findsNWidgets(16));
+    expect(find.byType(PieceView), findsNWidgets(PieceCatalogue.all.length));
   });
 }

@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/theme/game_colors.dart';
 import '../models/piece.dart';
 import '../rendering/piece_painter.dart';
+import '../rendering/block_theme.dart';
 
 /// Renders a single piece at a given cell size.
 class PieceView extends StatelessWidget {
@@ -10,13 +10,15 @@ class PieceView extends StatelessWidget {
     super.key,
     required this.piece,
     required this.cellSize,
-    this.palette = JewelPalette.jewel,
+    this.palette,
     this.opacity = 1,
   });
 
   final Piece piece;
   final double cellSize;
-  final JewelPalette palette;
+
+  /// Block theme; defaults to the app's active theme ([BlockThemeScope]).
+  final BlockTheme? palette;
   final double opacity;
 
   @override
@@ -26,7 +28,8 @@ class PieceView extends StatelessWidget {
       size: Size(shape.width * cellSize, shape.height * cellSize),
       painter: PiecePainter(
         shape: shape,
-        color: palette[piece.color],
+        color: piece.color,
+        theme: palette ?? BlockThemeScope.of(context),
         opacity: opacity,
       ),
     );
