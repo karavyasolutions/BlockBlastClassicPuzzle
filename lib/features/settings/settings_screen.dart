@@ -7,16 +7,18 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/game_colors.dart';
 import '../../app/theme/typography.dart';
 import '../../app/widgets/block_buddy.dart';
+import '../../app/widgets/coin_pill.dart';
 import '../../app/widgets/joy_button.dart';
 import '../../data/models/game_settings.dart';
+import '../../data/models/shop_catalog.dart';
 import '../../game/controllers/drag_controller.dart';
 import '../../game/models/grid_point.dart';
 import '../../game/models/jewel_color.dart';
 import '../../game/models/piece.dart';
-import '../../game/models/piece_catalogue.dart';
 import '../../game/models/piece_shape.dart';
 import '../../game/rendering/block_theme.dart';
 import '../../game/widgets/piece_view.dart';
+import '../../game/widgets/theme_swatch.dart';
 
 /// Player settings. Every change is saved and applied immediately.
 class SettingsScreen extends StatelessWidget {
@@ -161,14 +163,16 @@ class SettingsScreen extends StatelessWidget {
                         _ThemePicker(
                           selectedId: s.blockThemeId,
                           symbols: s.colorBlindSymbols,
-                          onSelected: (id) =>
-                              set((x) => x.copyWith(blockThemeId: id)),
+                          owns: services.wallet.ownsTheme,
+                          onSelected: services.equipTheme,
+                          onLocked: (_) =>
+                              Navigator.of(context).push(AppRoutes.shop()),
                         ),
                         const Padding(
                           padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
                           child: Text(
                             'Themes only change how blocks look — never the '
-                            'rules.',
+                            'rules. Tap a locked theme to buy it in the Shop.',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -507,12 +511,18 @@ class _ThemePicker extends StatelessWidget {
   const _ThemePicker({
     required this.selectedId,
     required this.symbols,
+    required this.owns,
     required this.onSelected,
+    required this.onLocked,
   });
 
   final String selectedId;
   final bool symbols;
+  final bool Function(String id) owns;
   final ValueChanged<String> onSelected;
+
+  /// Tapped a theme the player hasn't bought yet.
+  final ValueChanged<String> onLocked;
 
   @override
   Widget build(BuildContext context) {
@@ -530,7 +540,11 @@ class _ThemePicker extends StatelessWidget {
             _ThemeTile(
               theme: theme.withSymbols(symbols),
               selected: theme.id == selectedId,
-              onTap: () => onSelected(theme.id),
+              lockedPrice: owns(theme.id)
+                  ? null
+                  : ShopCatalog.themePrice(theme.id),
+              onTap: () =>
+                  owns(theme.id) ? onSelected(theme.id) : onLocked(theme.id),
             ),
         ],
       ),
@@ -542,19 +556,26 @@ class _ThemeTile extends StatelessWidget {
   const _ThemeTile({
     required this.theme,
     required this.selected,
+    required this.lockedPrice,
     required this.onTap,
   });
 
   final BlockTheme theme;
   final bool selected;
+
+  /// Price shown on a locked (not yet bought) theme; `null` when owned.
+  final int? lockedPrice;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final locked = lockedPrice != null;
     return Semantics(
       button: true,
       selected: selected,
-      label: '${theme.name} theme${selected ? ', selected' : ''}',
+      label: locked
+          ? '${theme.name} theme, locked, $lockedPrice coins'
+          : '${theme.name} theme${selected ? ', selected' : ''}',
       excludeSemantics: true,
       child: Material(
         key: ValueKey('theme-${theme.id}'),
@@ -572,71 +593,7 @@ class _ThemeTile extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [theme.boardTop, theme.boardBottom],
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: FittedBox(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            PieceView(
-                              piece: Piece(
-                                id: 0,
-                                shape: PieceCatalogue.tPiece,
-                                color: JewelColor.ruby,
-                              ),
-                              cellSize: 18,
-                              palette: theme,
-                            ),
-                            const SizedBox(width: 6),
-                            PieceView(
-                              piece: Piece(
-                                id: 1,
-                                shape: PieceCatalogue.square,
-                                color: JewelColor.sapphire,
-                              ),
-                              cellSize: 18,
-                              palette: theme,
-                            ),
-                            const SizedBox(width: 6),
-                            PieceView(
-                              piece: Piece(
-                                id: 2,
-                                shape: PieceCatalogue.lPiece,
-                                color: JewelColor.topaz,
-                              ),
-                              cellSize: 18,
-                              palette: theme,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      theme.name,
-                      style: const TextStyle(
-                        fontFamily: AppFonts.display,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 18,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
+                child: ThemeSwatch(theme: theme, dimmed: locked),
               ),
               if (selected)
                 const Positioned(
@@ -652,8 +609,60 @@ class _ThemeTile extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (locked)
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: _PriceTag(
+                    key: ValueKey('theme-lock-${theme.id}'),
+                    price: lockedPrice!,
+                  ),
+                ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "🔒 150 ¢" badge on a locked theme.
+class _PriceTag extends StatelessWidget {
+  const _PriceTag({super.key, required this.price});
+
+  final int price;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: GameColors.outlineNavy, width: 2),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.lock_rounded,
+              size: 16,
+              color: GameColors.outlineNavy,
+            ),
+            const SizedBox(width: 4),
+            const CoinIcon(size: 16),
+            const SizedBox(width: 3),
+            Text(
+              '$price',
+              style: const TextStyle(
+                fontFamily: AppFonts.display,
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: GameColors.outlineNavy,
+              ),
+            ),
+          ],
         ),
       ),
     );

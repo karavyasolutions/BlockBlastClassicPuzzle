@@ -71,7 +71,7 @@ class _BlockBlastAppState extends State<BlockBlastApp>
         final services = _loaded;
         if (services == null) return child!;
         return ListenableBuilder(
-          listenable: services.settings,
+          listenable: Listenable.merge([services.settings, services.wallet]),
           builder: (context, _) => AppScope(
             services: services,
             child: BlockThemeScope(theme: services.blockTheme, child: child!),

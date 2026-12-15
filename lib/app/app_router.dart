@@ -5,6 +5,7 @@ import '../features/home/home_screen.dart';
 import '../features/how_to_play/how_to_play_screen.dart';
 import '../features/mode_select/mode_select_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/shop/shop_screen.dart';
 import '../game/models/game_mode.dart';
 import 'app_services.dart';
 import 'theme/game_colors.dart';
@@ -20,6 +21,9 @@ abstract final class AppRoutes {
 
   static Route<void> settings() =>
       MaterialPageRoute(builder: (_) => const SettingsScreen());
+
+  static Route<void> shop({ShopTab tab = ShopTab.themes}) =>
+      MaterialPageRoute(builder: (_) => ShopScreen(initialTab: tab));
 
   static Route<void> howToPlay({bool firstLaunch = false}) => MaterialPageRoute(
     builder: (_) => HowToPlayScreen(firstLaunch: firstLaunch),

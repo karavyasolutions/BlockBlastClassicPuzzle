@@ -13,6 +13,7 @@ import '../models/board.dart';
 import '../models/game_mode.dart';
 import '../models/grid_point.dart';
 import '../models/piece.dart';
+import '../models/power_up.dart';
 
 /// Source of truth for the running game. Widgets render this state and
 /// forward user actions; they never change the board directly.
@@ -62,12 +63,16 @@ class GameController extends ChangeNotifier {
     c._linesCleared = snapshot.linesCleared;
     c._combo = snapshot.combo;
     c._nextPieceId = max(c._nextPieceId, snapshot.nextPieceId);
+    c._usedPowerUps.addAll(snapshot.usedPowerUps);
     // A restored game keeps "new best" relative to the stored best.
     c._bestAtStart = bestScore;
     return c;
   }
 
   static const int trayCapacity = 3;
+
+  /// The Bomb clears a square of this many cells per side.
+  static const int bombSize = 3;
 
   final GameMode mode;
   final PieceGenerator _generator;
@@ -80,6 +85,7 @@ class GameController extends ChangeNotifier {
   int _linesCleared = 0;
   ComboState _combo = ComboState.none;
   bool _isGameOver = false;
+  final Set<PowerUp> _usedPowerUps = {};
   final _placements = StreamController<PlacementOutcome>.broadcast(sync: true);
 
   Board get board => _board;
@@ -95,6 +101,9 @@ class GameController extends ChangeNotifier {
 
   /// True when no remaining tray piece fits anywhere on the board.
   bool get isGameOver => _isGameOver;
+
+  /// Whether [powerUp] was already used in this game (once per game).
+  bool hasUsed(PowerUp powerUp) => _usedPowerUps.contains(powerUp);
 
   /// One event per successful placement, for line-clear/score feedback.
   /// Emitted after state is updated.
@@ -141,9 +150,53 @@ class GameController extends ChangeNotifier {
     return true;
   }
 
+  /// Cells the Bomb clears when aimed at [cell]: a 3×3 square centred on
+  /// it, moved inwards at the edges so it always lies fully on the board.
+  List<GridPoint> bombArea(GridPoint cell) {
+    final left = (cell.x - 1).clamp(0, _board.width - bombSize);
+    final top = (cell.y - 1).clamp(0, _board.height - bombSize);
+    return [
+      for (var y = top; y < top + bombSize; y++)
+        for (var x = left; x < left + bombSize; x++) GridPoint(x, y),
+    ];
+  }
+
+  /// Whether a Bomb at [cell] is allowed: not used yet this game and at
+  /// least one block would be cleared (so it is never wasted).
+  bool canUseBomb(GridPoint cell) =>
+      !hasUsed(PowerUp.bomb) &&
+      _board.inBounds(cell.x, cell.y) &&
+      bombArea(cell).any((p) => _board.isOccupied(p.x, p.y));
+
+  /// Clears the [bombArea] around [cell]. Works after game over too (it can
+  /// rescue a stuck game). No points are scored. Returns whether it ran.
+  bool useBomb(GridPoint cell) {
+    if (!canUseBomb(cell)) return false;
+    _board = _board.withCells({for (final p in bombArea(cell)) p: null});
+    _usedPowerUps.add(PowerUp.bomb);
+    _updateGameOver();
+    notifyListeners();
+    return true;
+  }
+
+  /// Whether Shuffle can still be used in this game.
+  bool get canUseShuffle => !hasUsed(PowerUp.shuffle);
+
+  /// Replaces the tray with three new pieces. Works after game over too.
+  /// Returns whether it ran.
+  bool useShuffle() {
+    if (!canUseShuffle) return false;
+    _tray = _dealTray();
+    _usedPowerUps.add(PowerUp.shuffle);
+    _updateGameOver();
+    notifyListeners();
+    return true;
+  }
+
   /// Starts a fresh game in the same mode, keeping the best score.
   void newGame() {
     _board = Board.empty(width: _board.width, height: _board.height);
+    _usedPowerUps.clear();
     _score = 0;
     _linesCleared = 0;
     _combo = ComboState.none;
@@ -162,6 +215,7 @@ class GameController extends ChangeNotifier {
     linesCleared: _linesCleared,
     combo: _combo,
     nextPieceId: _nextPieceId,
+    usedPowerUps: Set.of(_usedPowerUps),
   );
 
   List<Piece?> _dealTray() {

@@ -22,6 +22,7 @@ import 'package:jewel_lines/game/rendering/board_painter.dart';
 import 'package:jewel_lines/game/rendering/ghost_painter.dart';
 import 'package:jewel_lines/game/widgets/game_board.dart';
 import 'package:jewel_lines/game/widgets/piece_tray.dart';
+import 'package:jewel_lines/features/shop/shop_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -62,6 +63,12 @@ class Harness {
     await tester.pump();
     await tester.pump();
     await tester.pumpAndSettle();
+  }
+
+  /// Sets the coin balance (welcome gift already given).
+  void giveCoins(int coins) {
+    store.values['wallet.coins'] = coins;
+    store.values['wallet.welcome_given'] = 1;
   }
 
   Future<void> saveGame({Board? board, List<Piece?>? tray, int score = 0}) =>
@@ -125,7 +132,7 @@ void main() {
   testWidgets('Settings opens from Home; toggles save and apply instantly', (
     tester,
   ) async {
-    final h = Harness();
+    final h = Harness()..giveCoins(500);
     await h.launch(tester);
     await tapKey(tester, 'settings');
     expect(find.byType(SettingsScreen), findsOneWidget);
@@ -147,9 +154,25 @@ void main() {
     expect(h.settings.value.pieceLift, PieceLift.high);
     expect(h.settings.value.colorBlindSymbols, isTrue);
 
+    // Candy is locked: tapping it opens the Shop, where it can be bought.
+    expect(find.byKey(const ValueKey('theme-lock-candy')), findsOneWidget);
+    await tapKey(tester, 'theme-candy');
+    expect(find.byType(ShopScreen), findsOneWidget);
+    expect(h.settings.value.blockThemeId, 'jewel');
+    await tapKey(tester, 'shop-theme-candy');
+    await tapKey(tester, 'confirm-buy');
+    expect(h.services.wallet.coins, 500 - 150);
+    expect(h.settings.value.blockThemeId, 'candy'); // equipped after buying
+    expect(h.store.values['settings.blockTheme'], 'candy');
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('theme-lock-candy')), findsNothing);
+
+    // Owned themes switch directly in Settings.
+    await tapKey(tester, 'theme-jewel');
+    expect(h.settings.value.blockThemeId, 'jewel');
     await tapKey(tester, 'theme-candy');
     expect(h.settings.value.blockThemeId, 'candy');
-    expect(h.store.values['settings.blockTheme'], 'candy');
 
     // Survives a "restart".
     final reloaded = SettingsRepository(h.store).value;
@@ -172,6 +195,7 @@ void main() {
     tester,
   ) async {
     final h = Harness();
+    h.store.values['wallet.themes'] = 'wood'; // bought earlier
     await h.saveGame(score: 5);
     await h.launch(tester);
     await h.settings.update(

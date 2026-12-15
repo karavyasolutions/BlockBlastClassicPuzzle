@@ -29,6 +29,9 @@ class GameHaptics {
 
   void pickUp() => _go(HapticKind.tick);
 
+  /// A power-up went off (Bomb blast, Shuffle).
+  void powerUp() => _go(HapticKind.heavy);
+
   void placed(PlacementOutcome outcome) {
     if (outcome.lines.count >= 3 || outcome.isPerfectClear) {
       _go(HapticKind.heavy);

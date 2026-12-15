@@ -81,6 +81,21 @@ class GameAudio {
     if (_sfx) backend.play('game_over.wav', volume: 0.8);
   }
 
+  /// Bomb blast.
+  void bomb() {
+    if (_sfx) backend.play('big_clear.wav');
+  }
+
+  /// Shuffle swish.
+  void shuffle() {
+    if (_sfx) backend.play('chime_3.wav', volume: 0.8);
+  }
+
+  /// Happy jingle after buying something in the Shop.
+  void purchase() {
+    if (_sfx) backend.play('perfect.wav', volume: 0.7);
+  }
+
   void tap() {
     if (_sfx) backend.play('tap.wav', volume: 0.5);
   }

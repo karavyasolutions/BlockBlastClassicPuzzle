@@ -16,6 +16,7 @@ class JoyButton extends StatefulWidget {
     this.badge,
     this.height = 64,
     this.fontSize = 22,
+    this.iconAbove = false,
   });
 
   final String label;
@@ -29,6 +30,9 @@ class JoyButton extends StatefulWidget {
   final String? badge;
   final double height;
   final double fontSize;
+
+  /// Stacks the icon above the label (for narrow side-by-side buttons).
+  final bool iconAbove;
 
   @override
   State<JoyButton> createState() => _JoyButtonState();
@@ -117,6 +121,26 @@ class _JoyButtonState extends State<JoyButton> {
 
   Widget _content() {
     final textColor = _enabled ? Colors.white : const Color(0xFF6D7591);
+    if (widget.iconAbove) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.icon != null)
+                Icon(
+                  widget.icon,
+                  color: textColor,
+                  size: widget.fontSize * 1.6,
+                ),
+              _label(textColor),
+            ],
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -129,28 +153,7 @@ class _JoyButtonState extends State<JoyButton> {
           // Shrinks to fit rather than truncating (small screens, large
           // system text).
           Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                widget.label,
-                maxLines: 1,
-                style: TextStyle(
-                  color: textColor,
-                  fontSize: widget.fontSize,
-                  fontWeight: FontWeight.w900,
-                  fontFamily: AppFonts.display,
-                  letterSpacing: 1,
-                  shadows: _enabled
-                      ? const [
-                          Shadow(
-                            color: Color(0x55000000),
-                            offset: Offset(0, 2),
-                          ),
-                        ]
-                      : null,
-                ),
-              ),
-            ),
+            child: FittedBox(fit: BoxFit.scaleDown, child: _label(textColor)),
           ),
           if (widget.badge != null) ...[
             const SizedBox(width: 8),
@@ -176,6 +179,21 @@ class _JoyButtonState extends State<JoyButton> {
       ),
     );
   }
+
+  Widget _label(Color textColor) => Text(
+    widget.label,
+    maxLines: 1,
+    style: TextStyle(
+      color: textColor,
+      fontSize: widget.fontSize,
+      fontWeight: FontWeight.w900,
+      fontFamily: AppFonts.display,
+      letterSpacing: 1,
+      shadows: _enabled
+          ? const [Shadow(color: Color(0x55000000), offset: Offset(0, 2))]
+          : null,
+    ),
+  );
 }
 
 /// Round icon button (≥48 dp) for secondary actions such as Pause or Help.

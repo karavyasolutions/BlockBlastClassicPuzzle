@@ -8,6 +8,7 @@ import '../../app/app_services.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/game_colors.dart';
 import '../../app/widgets/block_buddy.dart';
+import '../../app/widgets/coin_pill.dart';
 import '../../app/widgets/floating_blocks.dart';
 import '../../app/widgets/game_logo.dart';
 import '../../app/widgets/joy_button.dart';
@@ -18,10 +19,8 @@ import '../../game/models/piece_catalogue.dart';
 import '../../game/widgets/piece_view.dart';
 import '../../app/theme/typography.dart';
 
-/// Home: logo, best score, big PLAY button, and navigation.
-///
-/// Coins, Shop and Settings appear here once those features exist
-/// (Phases 6–7); Adventure is shown as "Coming soon" until Phase 9.
+/// Home: logo, best score, coins, big PLAY button, and navigation to
+/// Modes, Shop and Settings. Adventure is "Coming soon" until Phase 9.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -103,6 +102,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 12),
                               _TopBar(
                                 best: best,
+                                coins: services.wallet.coins,
+                                onCoins: () => _open(AppRoutes.shop()),
                                 onHelp: () => _open(AppRoutes.howToPlay()),
                               ),
                               const Spacer(),
@@ -132,6 +133,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               const Spacer(),
                               _BottomActions(
                                 onModes: () => _open(AppRoutes.modeSelect()),
+                                onShop: () => _open(AppRoutes.shop()),
                                 onSettings: () => _open(AppRoutes.settings()),
                               ),
                               const SizedBox(height: 16),
@@ -152,51 +154,79 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.best, required this.onHelp});
+  const _TopBar({
+    required this.best,
+    required this.coins,
+    required this.onCoins,
+    required this.onHelp,
+  });
 
   final int best;
+  final int coins;
+  final VoidCallback onCoins;
   final VoidCallback onHelp;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Semantics(
-          label: 'Best score $best',
-          excludeSemantics: true,
-          child: DecoratedBox(
-            key: const ValueKey('home-best'),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: GameColors.outlineNavy, width: 2.5),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 16, 6),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.emoji_events_rounded,
-                    color: GameColors.amber,
-                    size: 26,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '$best',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      fontFamily: AppFonts.display,
-                      color: GameColors.outlineNavy,
+        Expanded(
+          // Both badges shrink together on very narrow phones.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  label: 'Best score $best',
+                  excludeSemantics: true,
+                  child: DecoratedBox(
+                    key: const ValueKey('home-best'),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: GameColors.outlineNavy,
+                        width: 2.5,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 6, 16, 6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.emoji_events_rounded,
+                            color: GameColors.amber,
+                            size: 26,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '$best',
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              fontFamily: AppFonts.display,
+                              color: GameColors.outlineNavy,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 8),
+                CoinPill(
+                  key: const ValueKey('home-coins'),
+                  coins: coins,
+                  onTap: onCoins,
+                ),
+              ],
             ),
           ),
         ),
-        const Spacer(),
+        const SizedBox(width: 8),
         RoundIconButton(
           icon: Icons.question_mark_rounded,
           tooltip: 'How to play',
@@ -281,9 +311,14 @@ class _SamplePiecesState extends State<_SamplePieces>
 }
 
 class _BottomActions extends StatelessWidget {
-  const _BottomActions({required this.onModes, required this.onSettings});
+  const _BottomActions({
+    required this.onModes,
+    required this.onShop,
+    required this.onSettings,
+  });
 
   final VoidCallback onModes;
+  final VoidCallback onShop;
   final VoidCallback onSettings;
 
   @override
@@ -296,20 +331,35 @@ class _BottomActions extends StatelessWidget {
             label: 'MODES',
             icon: Icons.grid_view_rounded,
             color: GameColors.sapphire,
-            height: 56,
-            fontSize: 18,
+            height: 72,
+            fontSize: 15,
+            iconAbove: true,
             onPressed: onModes,
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
+        Expanded(
+          child: JoyButton(
+            key: const ValueKey('shop'),
+            label: 'SHOP',
+            icon: Icons.storefront_rounded,
+            color: GameColors.ruby,
+            height: 72,
+            fontSize: 15,
+            iconAbove: true,
+            onPressed: onShop,
+          ),
+        ),
+        const SizedBox(width: 10),
         Expanded(
           child: JoyButton(
             key: const ValueKey('settings'),
             label: 'SETTINGS',
             icon: Icons.settings_rounded,
             color: GameColors.amethyst,
-            height: 56,
-            fontSize: 18,
+            height: 72,
+            fontSize: 15,
+            iconAbove: true,
             onPressed: onSettings,
           ),
         ),

@@ -5,13 +5,15 @@ import '../../app/widgets/block_buddy.dart';
 import '../../app/widgets/confetti.dart';
 import '../../app/widgets/joy_button.dart';
 import '../../game/models/jewel_color.dart';
+import '../../game/models/power_up.dart';
 import '../../game/widgets/outlined_text.dart';
 import '../../app/theme/typography.dart';
 
 /// Friendly game-over card shown over the final board.
 ///
-/// Actions: Play Again and Home. Revive (rewarded ad) is added with ads in
-/// Phase 8.
+/// Actions: Play Again and Home, plus "keep going" buttons for power-ups
+/// the player owns and hasn't used this game ([rescues]). Revive (rewarded
+/// ad) is added with ads in Phase 8.
 class GameOverOverlay extends StatefulWidget {
   const GameOverOverlay({
     super.key,
@@ -22,6 +24,8 @@ class GameOverOverlay extends StatefulWidget {
     required this.onPlayAgain,
     this.onHome,
     this.reduceEffects = false,
+    this.rescues = const [],
+    this.onRescue,
   });
 
   final int score;
@@ -33,6 +37,10 @@ class GameOverOverlay extends StatefulWidget {
   /// `null` hides Home (e.g. when there is no screen to return to).
   final VoidCallback? onHome;
   final bool reduceEffects;
+
+  /// Owned, unused power-ups that could keep this game going.
+  final List<PowerUp> rescues;
+  final ValueChanged<PowerUp>? onRescue;
 
   @override
   State<GameOverOverlay> createState() => _GameOverOverlayState();
@@ -145,6 +153,43 @@ class _GameOverOverlayState extends State<GameOverOverlay>
                           label: 'Lines cleared',
                           value: '${widget.linesCleared}',
                         ),
+                        if (widget.rescues.isNotEmpty &&
+                            widget.onRescue != null) ...[
+                          const SizedBox(height: 14),
+                          const Text(
+                            'Use a power-up to keep going!',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: GameColors.ruby,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              for (final (i, p) in widget.rescues.indexed) ...[
+                                if (i > 0) const SizedBox(width: 10),
+                                Expanded(
+                                  child: JoyButton(
+                                    key: ValueKey('rescue-${p.id}'),
+                                    label: p.label.toUpperCase(),
+                                    icon: p == PowerUp.bomb
+                                        ? Icons.local_fire_department_rounded
+                                        : Icons.shuffle_rounded,
+                                    color: p == PowerUp.bomb
+                                        ? GameColors.ruby
+                                        : GameColors.aqua,
+                                    height: 52,
+                                    fontSize: 17,
+                                    onPressed: _pressed
+                                        ? null
+                                        : () => widget.onRescue!(p),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 20),
                         JoyButton(
                           key: const ValueKey('play-again'),

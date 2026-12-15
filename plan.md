@@ -60,7 +60,9 @@ Implement these baseline values from the design document:
 - A placement without a clear contributes to the combo reset rule; reset after 3 non-clearing placements.
 - Perfect clear: **+300 points** when the entire board becomes empty after a clear.
 - Daily streak bonus: **+5 per day in the streak**, capped at **+50**.
-- Coins: earned based on score / 50. Define and test the rounding rule consistently (recommended initial rule: `floor(score / 50)` per completed game).
+- Coins are separate from score: playing a game never awards coins. (Changed from the original `score / 50` rule.)
+  - One-time welcome gift of 100 coins on the very first launch.
+  - Afterwards coins are earned only by watching a rewarded ad: 10 coins per completed ad (added with ads in Phase 8).
 - Store best score separately for each mode.
 
 **Implementation clarification:** The PDF specifies combo multipliers but does not spell out the exact order of score calculation. Use a single documented rule throughout the code: add placement points, calculate base line-clear points, apply the current combo multiplier to line-clear points, then add any perfect-clear bonus. Confirm this rule in tests and keep it easy to tune.
@@ -222,7 +224,7 @@ This is an in-game animation/state, not a separate route.
 ### 5.9 Shop
 - Show coin balance.
 - Tabs: Themes and Power-ups.
-- Themes: Jewel (default), Candy, Wood and Neon. Show a live preview, price and Equipped state.
+- Themes: Jewel (default, free), Candy 150, Wood 200 and Neon 300 coins. Show a live preview, price and Equipped state. Settings shows locked themes with a lock and price; tapping one opens the Shop.
 - Power-ups:
   - Bomb: clears a 3×3 area; baseline price 120 coins.
   - Shuffle: generates a new set of pieces; baseline price 80 coins.
@@ -497,7 +499,7 @@ Monetization must be optional and must not interrupt active gameplay.
 ### Ad placements from the source design
 - Rewarded ad: revive after Game Over.
 - Rewarded ad: free Bomb.
-- Rewarded ad: optional bonus coins / x2 coins.
+- Rewarded ad: +10 coins per completed ad (the only way to earn coins after the welcome gift). The button stays hidden until ads exist.
 - Interstitial: at most after every third Game Over; never in the first three games and never mid-game.
 - Banner: Home screen only.
 - One-time Remove Ads purchase: removes interstitial and banner, not rewarded ads.
@@ -622,7 +624,7 @@ Done when:
 
 ### Phase 7 — Coins, Shop and power-ups
 Tasks:
-- Award coins based on completed-game score.
+- 100-coin welcome gift once; no coins from score.
 - Build Shop tabs and theme purchase/equip flows.
 - Implement Bomb and Shuffle with once-per-game limits.
 - Add coin balance and transaction safety.

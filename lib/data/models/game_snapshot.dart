@@ -5,6 +5,7 @@ import '../../game/models/grid_point.dart';
 import '../../game/models/jewel_color.dart';
 import '../../game/models/piece.dart';
 import '../../game/models/piece_catalogue.dart';
+import '../../game/models/power_up.dart';
 
 /// Serialisable state of an in-progress game.
 ///
@@ -20,6 +21,7 @@ class GameSnapshot {
     required this.linesCleared,
     required this.combo,
     required this.nextPieceId,
+    this.usedPowerUps = const {},
   });
 
   static const int schemaVersion = 1;
@@ -31,6 +33,9 @@ class GameSnapshot {
   final int linesCleared;
   final ComboState combo;
   final int nextPieceId;
+
+  /// Power-ups already used in this game (each is once per game).
+  final Set<PowerUp> usedPowerUps;
 
   Map<String, Object?> toJson() => {
     'v': schemaVersion,
@@ -52,6 +57,7 @@ class GameSnapshot {
     'comboStreak': combo.streak,
     'comboMisses': combo.misses,
     'nextId': nextPieceId,
+    'powerUps': [for (final p in usedPowerUps) p.id],
   };
 
   static GameSnapshot? fromJson(Object? json) {
@@ -93,6 +99,13 @@ class GameSnapshot {
       final misses = json['comboMisses'] as int;
       final nextId = json['nextId'] as int;
       if (score < 0 || lines < 0 || streak < 0 || misses < 0) return null;
+      // Optional: saves from before power-ups existed have none used.
+      final used = <PowerUp>{};
+      for (final id in (json['powerUps'] as List?) ?? const []) {
+        final p = PowerUp.fromId(id as String);
+        if (p == null) return null;
+        used.add(p);
+      }
 
       return GameSnapshot(
         mode: mode,
@@ -102,6 +115,7 @@ class GameSnapshot {
         linesCleared: lines,
         combo: ComboState(streak: streak, misses: misses),
         nextPieceId: nextId,
+        usedPowerUps: used,
       );
     } catch (_) {
       // Wrong types, unknown shape/colour names, etc.

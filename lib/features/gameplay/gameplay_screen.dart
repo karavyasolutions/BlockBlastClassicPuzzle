@@ -8,12 +8,14 @@ import '../../app/app_services.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/game_colors.dart';
 import '../../data/repositories/game_repository.dart';
+import '../../data/repositories/wallet_repository.dart';
 import '../../game/controllers/drag_controller.dart';
 import '../../game/controllers/game_controller.dart';
 import '../../game/models/board.dart';
 import '../../game/models/game_mode.dart';
 import '../../game/models/grid_point.dart';
 import '../../game/models/jewel_color.dart';
+import '../../game/models/power_up.dart';
 import '../../game/rendering/board_painter.dart';
 import '../../game/logic/drop_targeting.dart';
 import '../../game/widgets/clear_effects_layer.dart';
@@ -25,7 +27,9 @@ import '../debug/shape_gallery_screen.dart';
 import '../../app/widgets/joy_button.dart';
 import '../game_over/game_over_overlay.dart';
 import '../pause/pause_overlay.dart';
+import '../shop/shop_screen.dart';
 import 'game_autosave.dart';
+import 'power_up_bar.dart';
 import '../../app/theme/typography.dart';
 
 /// Gameplay: responsive 8×8 board and a three-piece tray with drag & drop.
@@ -105,6 +109,15 @@ class _GameplayScreenState extends State<GameplayScreen>
   bool _wasGameOver = false;
   Timer? _gameOverSound;
 
+  /// Bomb selected: the next board tap blasts a 3×3 area.
+  bool _bombArmed = false;
+
+  /// A buy dialog is open (ignores repeated taps).
+  bool _buying = false;
+
+  /// Power-ups need the wallet, so they only show inside the app shell.
+  WalletRepository? get _wallet => _services?.wallet;
+
   @override
   void initState() {
     super.initState();
@@ -157,6 +170,7 @@ class _GameplayScreenState extends State<GameplayScreen>
   void _pause() {
     if (_paused || _game.isGameOver || !mounted) return;
     _drag.abort();
+    _bombArmed = false;
     _services?.audio.setDucked(true);
     setState(() => _paused = true);
   }
@@ -182,7 +196,9 @@ class _GameplayScreenState extends State<GameplayScreen>
 
   /// Android Back: open Pause; from Pause, resume; after Game Over, Home.
   void _onBack() {
-    if (_game.isGameOver) {
+    if (_bombArmed) {
+      setState(() => _bombArmed = false);
+    } else if (_game.isGameOver) {
       if (_canGoHome) _goHome();
     } else if (_paused) {
       _resume();
@@ -241,6 +257,108 @@ class _GameplayScreenState extends State<GameplayScreen>
     }
   }
 
+  void _toast(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
+
+  /// Power-ups the player could use right now to rescue a finished game.
+  List<PowerUp> get _rescues {
+    final wallet = _wallet;
+    if (wallet == null) return const [];
+    return [
+      for (final p in PowerUp.values)
+        if (!_game.hasUsed(p) && wallet.stock(p) > 0) p,
+    ];
+  }
+
+  Future<void> _onPowerUp(PowerUp powerUp) async {
+    final wallet = _wallet;
+    if (wallet == null || _paused || _drag.isBusy) return;
+    if (powerUp == PowerUp.bomb && _bombArmed) {
+      setState(() => _bombArmed = false); // tap again to cancel
+      return;
+    }
+    if (_game.hasUsed(powerUp)) {
+      _toast('${powerUp.label} already used this game.');
+      return;
+    }
+    if (wallet.stock(powerUp) == 0) {
+      if (!await _buyInGame(powerUp) || !mounted) return;
+    }
+    switch (powerUp) {
+      case PowerUp.bomb:
+        setState(() => _bombArmed = true);
+      case PowerUp.shuffle:
+        _useShuffle();
+    }
+  }
+
+  /// Offers to buy [powerUp] when the player has none. Returns whether one
+  /// was bought.
+  Future<bool> _buyInGame(PowerUp powerUp) async {
+    final wallet = _wallet!;
+    if (!wallet.canAfford(powerUp.price)) {
+      _toast(
+        'A ${powerUp.label} costs ${powerUp.price} coins. '
+        'You have ${wallet.coins}.',
+      );
+      return false;
+    }
+    if (_buying) return false;
+    _buying = true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) =>
+          BuyConfirmDialog(what: '1 ${powerUp.label}', price: powerUp.price),
+    );
+    _buying = false;
+    if (ok != true || !mounted) return false;
+    if (wallet.buyPowerUp(powerUp) != PurchaseResult.purchased) return false;
+    _services?.audio.purchase();
+    return true;
+  }
+
+  void _useShuffle() {
+    final wallet = _wallet;
+    if (wallet == null || wallet.stock(PowerUp.shuffle) == 0) return;
+    if (!_game.useShuffle()) return;
+    wallet.consumePowerUp(PowerUp.shuffle);
+    _services?.audio.shuffle();
+    _services?.haptics.powerUp();
+  }
+
+  /// Board tapped while the Bomb is armed.
+  void _onBombTap(Offset local, Size boardSize) {
+    final wallet = _wallet;
+    if (wallet == null || wallet.stock(PowerUp.bomb) == 0) {
+      setState(() => _bombArmed = false);
+      return;
+    }
+    final grid = BoardPainter.gridRect(boardSize);
+    final cellSide = grid.width / _game.board.width;
+    final cell = GridPoint(
+      ((local.dx - grid.left) / cellSide).floor(),
+      ((local.dy - grid.top) / cellSide).floor(),
+    );
+    if (!_game.useBomb(cell)) {
+      _services?.audio.invalid();
+      _toast('Tap where there are blocks to blast!');
+      return;
+    }
+    wallet.consumePowerUp(PowerUp.bomb);
+    _services?.audio.bomb();
+    _services?.haptics.powerUp();
+    setState(() => _bombArmed = false);
+  }
+
   // Debug helper: scatter blocks so placement can be tried on a busy board.
   void _toggleDemoFill() {
     if (_drag.isBusy) return;
@@ -292,8 +410,10 @@ class _GameplayScreenState extends State<GameplayScreen>
             ),
           ListenableBuilder(
             listenable: _game,
-            builder: (context, _) => _game.isGameOver
+            builder: (context, _) => _game.isGameOver && !_bombArmed
                 ? GameOverOverlay(
+                    rescues: _rescues,
+                    onRescue: _onPowerUp,
                     score: _game.score,
                     bestScore: _game.bestScore,
                     isNewBest: _game.isNewBest,
@@ -322,9 +442,10 @@ class _GameplayScreenState extends State<GameplayScreen>
               final width = constraints.maxWidth;
               final height = constraints.maxHeight;
               final trayHeight = (height * 0.22).clamp(96.0, 200.0);
+              final barHeight = _wallet == null ? 0.0 : 58.0;
               final boardSide = max(
                 0.0,
-                min(width - 24, height - trayHeight - 96),
+                min(width - 24, height - trayHeight - barHeight - 96),
               );
               final boardCell = boardSide / Board.standardSize;
               return Padding(
@@ -395,21 +516,52 @@ class _GameplayScreenState extends State<GameplayScreen>
                                   child: _LineReadyCue(preview: _drag.preview),
                                 ),
                               ),
+                              if (_bombArmed)
+                                Positioned.fill(
+                                  child: _BombTargetLayer(
+                                    onTap: (local) => _onBombTap(
+                                      local,
+                                      Size.square(boardSide),
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
                       ),
                     ),
+                    if (_wallet case final wallet?)
+                      SizedBox(
+                        height: barHeight,
+                        child: ListenableBuilder(
+                          listenable: Listenable.merge([_game, wallet]),
+                          builder: (context, _) => PowerUpBar(
+                            slots: [
+                              for (final p in PowerUp.values)
+                                PowerUpSlot(
+                                  powerUp: p,
+                                  stock: wallet.stock(p),
+                                  used: _game.hasUsed(p),
+                                  armed: p == PowerUp.bomb && _bombArmed,
+                                ),
+                            ],
+                            onTap: _onPowerUp,
+                          ),
+                        ),
+                      ),
                     SizedBox(
                       height: trayHeight,
                       child: ListenableBuilder(
                         listenable: Listenable.merge([_game, _drag.activeSlot]),
-                        builder: (context, _) => PieceTray(
-                          pieces: _game.tray,
-                          maxCellSize: boardCell * 0.6,
-                          hiddenSlot: _drag.activeSlot.value,
-                          pieceKeys: _trayPieceKeys,
-                          onSlotPointer: _onSlotPointer,
+                        builder: (context, _) => IgnorePointer(
+                          ignoring: _bombArmed,
+                          child: PieceTray(
+                            pieces: _game.tray,
+                            maxCellSize: boardCell * 0.6,
+                            hiddenSlot: _drag.activeSlot.value,
+                            pieceKeys: _trayPieceKeys,
+                            onSlotPointer: _onSlotPointer,
+                          ),
                         ),
                       ),
                     ),
@@ -420,6 +572,66 @@ class _GameplayScreenState extends State<GameplayScreen>
             },
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Covers the board while the Bomb is armed: a glowing frame, a hint, and
+/// taps go to [onTap] with the position in board coordinates.
+class _BombTargetLayer extends StatelessWidget {
+  const _BombTargetLayer({required this.onTap});
+
+  final ValueChanged<Offset> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: const ValueKey('bomb-target'),
+      behavior: HitTestBehavior.opaque,
+      onTapUp: (d) => onTap(d.localPosition),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: GameColors.ruby.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: GameColors.ruby, width: 4),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -14,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: GameColors.ruby,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: GameColors.outlineNavy, width: 2),
+                ),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                  child: Text(
+                    'TAP BLOCKS TO BLAST!',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      fontFamily: AppFonts.display,
+                      letterSpacing: 1,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

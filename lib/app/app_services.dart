@@ -5,7 +5,9 @@ import '../core/audio/sound_backend.dart';
 import '../core/haptics/game_haptics.dart';
 import '../data/local/key_value_store.dart';
 import '../data/repositories/game_repository.dart';
+import '../data/models/shop_catalog.dart';
 import '../data/repositories/settings_repository.dart';
+import '../data/repositories/wallet_repository.dart';
 import '../game/rendering/block_theme.dart';
 
 /// App-wide services, created once during the splash screen.
@@ -13,6 +15,7 @@ class AppServices {
   AppServices({
     required this.games,
     required this.settings,
+    required this.wallet,
     required this.audio,
     required this.haptics,
   });
@@ -47,9 +50,16 @@ class AppServices {
     if (reduceEffects != null) {
       settings.update((s) => s.copyWith(reduceEffects: reduceEffects));
     }
+    final wallet = WalletRepository(store);
+    // A theme picked before themes had to be bought falls back to the free
+    // one until it is bought.
+    if (!wallet.ownsTheme(settings.value.blockThemeId)) {
+      settings.update((s) => s.copyWith(blockThemeId: ShopCatalog.freeThemeId));
+    }
     return AppServices(
       games: GameRepository(store),
       settings: settings,
+      wallet: wallet,
       audio: GameAudio(
         backend: sound ?? RecordingSoundBackend(),
         settings: settings,
@@ -60,27 +70,39 @@ class AppServices {
 
   final GameRepository games;
   final SettingsRepository settings;
+  final WalletRepository wallet;
   final GameAudio audio;
   final GameHaptics haptics;
 
   bool get reduceEffects => settings.value.reduceEffects;
 
   /// Equipped block theme, with colour-blind symbols if enabled.
-  BlockTheme get blockTheme =>
-      BlockTheme.byId(settings.value.blockThemeId)
-          .withSymbols(settings.value.colorBlindSymbols);
+  BlockTheme get blockTheme => BlockTheme.byId(
+    wallet.ownsTheme(settings.value.blockThemeId)
+        ? settings.value.blockThemeId
+        : ShopCatalog.freeThemeId,
+  ).withSymbols(settings.value.colorBlindSymbols);
+
+  /// Equips theme [id] if the player owns it. Returns whether it did.
+  bool equipTheme(String id) {
+    if (!wallet.ownsTheme(id)) return false;
+    settings.update((s) => s.copyWith(blockThemeId: id));
+    return true;
+  }
 }
 
 /// Makes [AppServices] available to every route.
 ///
-/// Dependents also rebuild whenever settings change, so every screen
-/// applies new settings immediately.
+/// Dependents also rebuild whenever settings or the wallet change, so every
+/// screen applies new settings and coin balances immediately.
 class AppScope extends InheritedWidget {
   AppScope({super.key, required this.services, required super.child})
-    : _settings = services.settings.value;
+    : _settings = services.settings.value,
+      _walletRevision = services.wallet.revision;
 
   final AppServices services;
   final Object _settings;
+  final int _walletRevision;
 
   static AppServices of(BuildContext context) {
     final services = maybeOf(context);
@@ -94,5 +116,7 @@ class AppScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(AppScope oldWidget) =>
-      oldWidget.services != services || oldWidget._settings != _settings;
+      oldWidget.services != services ||
+      oldWidget._settings != _settings ||
+      oldWidget._walletRevision != _walletRevision;
 }
