@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/gameplay/gameplay_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/how_to_play/how_to_play_screen.dart';
+import '../features/privacy/privacy_policy_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shop/shop_screen.dart';
 import '../game/models/game_mode.dart';
@@ -20,6 +21,9 @@ abstract final class AppRoutes {
 
   static Route<void> shop({ShopTab tab = ShopTab.themes}) =>
       MaterialPageRoute(builder: (_) => ShopScreen(initialTab: tab));
+
+  static Route<void> privacyPolicy() =>
+      MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen());
 
   static Route<void> howToPlay({bool firstLaunch = false}) => MaterialPageRoute(
     builder: (_) => HowToPlayScreen(firstLaunch: firstLaunch),

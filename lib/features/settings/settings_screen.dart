@@ -196,6 +196,15 @@ class SettingsScreen extends StatelessWidget {
                           onTap: () =>
                               Navigator.of(context).push(AppRoutes.howToPlay()),
                         ),
+                        _LinkRow(
+                          key: const ValueKey('setting-privacy'),
+                          icon: Icons.shield_rounded,
+                          color: GameColors.emerald,
+                          title: 'Privacy Policy',
+                          onTap: () =>
+                              Navigator.of(context)
+                                  .push(AppRoutes.privacyPolicy()),
+                        ),
                         const _VersionRow(),
                       ],
                     ),

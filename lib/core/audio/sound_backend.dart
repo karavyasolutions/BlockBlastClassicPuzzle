@@ -15,13 +15,33 @@ abstract interface class SoundBackend {
   Future<void> stopMusic();
 }
 
-/// `audioplayers` implementation. Effects use low-latency pools; music is a
-/// looping player. Audio "mixes with others", so the game never stops music
-/// the player is listening to in another app.
+/// One reusable player for a sound effect.
+abstract interface class EffectVoice {
+  /// Plays the sound from the start (cutting it off if still playing).
+  Future<void> restart(double volume);
+}
+
+/// Creates the voice for one bundled effect [file] (e.g. `pop.wav`).
+typedef EffectVoiceFactory = Future<EffectVoice> Function(String file);
+
+/// `audioplayers` implementation. Each effect gets a small, fixed set of
+/// low-latency players created once and reused in turn, so playing sounds
+/// never creates new native players (a long game would otherwise leak them
+/// until the app runs out of memory). Music is a looping player. Audio
+/// "mixes with others", so the game never stops music from another app.
 class AudioplayersSoundBackend implements SoundBackend {
+  AudioplayersSoundBackend({
+    EffectVoiceFactory? createVoice,
+    this.voicesPerEffect = 2,
+  }) : _createVoice = createVoice ?? _AudioplayersVoice.create;
+
   static const _dir = 'audio/';
 
-  final Map<String, AudioPool> _pools = {};
+  /// How many copies of one sound can overlap.
+  final int voicesPerEffect;
+  final EffectVoiceFactory _createVoice;
+  final Map<String, List<EffectVoice>> _voices = {};
+  final Map<String, int> _next = {};
   AudioPlayer? _music;
   String? _musicFile;
 
@@ -32,26 +52,29 @@ class AudioplayersSoundBackend implements SoundBackend {
         AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers)
             .build(),
       );
-      for (final file in effects) {
-        _pools[file] = await AudioPool.createFromAsset(
-          path: '$_dir$file',
-          maxPlayers: 4,
-          playerMode: PlayerMode.lowLatency,
-        );
-      }
     } catch (e) {
-      // Audio is optional: a device without audio must still play.
-      debugPrint('Sound effects unavailable: $e');
+      debugPrint('Audio context unavailable: $e');
+    }
+    for (final file in effects) {
+      try {
+        _voices[file] = [
+          for (var i = 0; i < voicesPerEffect; i++) await _createVoice(file),
+        ];
+      } catch (e) {
+        // Audio is optional: a device without audio must still play.
+        debugPrint('Sound effect $file unavailable: $e');
+      }
     }
   }
 
   @override
   void play(String file, {double volume = 1}) {
-    final pool = _pools[file];
-    if (pool == null) return;
-    pool.start(volume: volume).catchError((Object e) {
+    final voices = _voices[file];
+    if (voices == null || voices.isEmpty) return;
+    final i = _next[file] ?? 0;
+    _next[file] = (i + 1) % voices.length;
+    voices[i].restart(volume).catchError((Object e) {
       debugPrint('Could not play $file: $e');
-      return () async {};
     });
   }
 
@@ -119,4 +142,30 @@ class RecordingSoundBackend implements SoundBackend {
 
   @override
   Future<void> stopMusic() async => musicEvents.add('stop');
+}
+
+/// [EffectVoice] backed by one low-latency `audioplayers` player.
+class _AudioplayersVoice implements EffectVoice {
+  _AudioplayersVoice(this._player);
+
+  final AudioPlayer _player;
+
+  static Future<EffectVoice> create(String file) async {
+    final player = AudioPlayer();
+    await player.setPlayerMode(PlayerMode.lowLatency);
+    await player.setReleaseMode(ReleaseMode.stop);
+    await player.setSource(
+      AssetSource('${AudioplayersSoundBackend._dir}$file'),
+    );
+    return _AudioplayersVoice(player);
+  }
+
+  @override
+  Future<void> restart(double volume) async {
+    // Low-latency players only replay after stop(); resume() alone does
+    // nothing once the sound has finished.
+    await _player.stop();
+    await _player.setVolume(volume);
+    await _player.resume();
+  }
 }
