@@ -224,7 +224,7 @@ This is an in-game animation/state, not a separate route.
 ### 5.9 Shop
 - Show coin balance.
 - Tabs: Themes and Power-ups.
-- Themes: Jewel (default, free), Candy 150, Wood 200 and Neon 300 coins. Show a live preview, price and Equipped state. Settings shows locked themes with a lock and price; tapping one opens the Shop.
+- Themes: Jewel (default, free), Candy 150, Wood 200, Neon 300, Ocean 400, Galaxy 500 and Gold 600 coins. Show a live preview, price and Equipped state. Settings shows locked themes with a lock and price; tapping one opens the Shop.
 - Power-ups:
   - Bomb: clears a 3×3 area; baseline price 120 coins.
   - Shuffle: generates a new set of pieces; baseline price 80 coins.
@@ -500,8 +500,8 @@ Monetization must be optional and must not interrupt active gameplay.
 - Rewarded ad: revive after Game Over.
 - Rewarded ad: free Bomb.
 - Rewarded ad: +10 coins per completed ad (the only way to earn coins after the welcome gift). The button stays hidden until ads exist.
-- Interstitial: at most after every third Game Over; never in the first three games and never mid-game.
-- Banner: Home screen only.
+- Interstitial: on every Game Over (shown ~1.2 s after the board fills, once the Game Over card is up); never mid-game. (Changed from "every third Game Over".)
+- Banner: at the bottom of every screen except Home and Splash (Gameplay, Shop, Settings, Modes, How to Play). (Changed from "Home only".)
 - One-time Remove Ads purchase: removes interstitial and banner, not rewarded ads.
 - Theme packs and optional power-up bundles may be added later.
 
@@ -635,10 +635,13 @@ Done when:
 - Power-ups cannot be used more than allowed.
 
 ### Phase 8 — Ads and optional purchases
+> **Scope decision:** only the ads below are built (banners, Game Over interstitial, rewarded +10 coins). Rewarded revive, free Bomb via ad and Remove Ads are not planned.
+
 Tasks:
 - Integrate a current, Flutter-compatible ad provider after checking its official documentation.
 - Implement rewarded revive, free Bomb and optional coin reward.
-- Implement conservative interstitial placement and Home-only banner.
+- Interstitial on every Game Over; banners on every screen except Home and Splash; rewarded "Watch ad +10 coins" on the Game Over card and in the Shop.
+- Development uses Google's test ad IDs (`lib/core/ads/ad_config.dart` and AndroidManifest.xml); swap in real AdMob IDs before release.
 - Add Remove Ads purchase only if desired.
 - Add consent, privacy and test/production configuration.
 
@@ -649,6 +652,8 @@ Done when:
 - Test ad configuration is used during development.
 
 ### Phase 9 — Additional modes
+> **Scope decision: not planned.** Adventure, Daily and Time Rush are out of scope; the app ships with Classic only. The Mode Select screen and all "Coming soon" placeholders were removed.
+
 Tasks:
 - Implement Adventure goals, level data, level map and stars.
 - Implement date-seeded Daily mode and streak calendar.

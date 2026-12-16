@@ -11,6 +11,7 @@ import 'package:jewel_lines/game/models/jewel_color.dart';
 import 'package:jewel_lines/game/models/piece.dart';
 import 'package:jewel_lines/game/models/piece_catalogue.dart';
 import 'package:jewel_lines/game/models/power_up.dart';
+import 'package:jewel_lines/game/rendering/block_theme.dart';
 
 import '../helpers/boards.dart';
 
@@ -26,13 +27,34 @@ WalletRepository walletWith(int coins) {
 
 void main() {
   group('Prices', () {
-    test('themes: Jewel free, Candy 150, Wood 200, Neon 300', () {
+    test('themes: Jewel free, then 150 to 600 coins', () {
       expect(ShopCatalog.themePrices, {
         'jewel': 0,
         'candy': 150,
         'wood': 200,
         'neon': 300,
+        'ocean': 400,
+        'galaxy': 500,
+        'gold': 600,
       });
+      // Every theme has a price, and the Shop lists them cheapest first.
+      final prices = [
+        for (final t in BlockTheme.all) ShopCatalog.themePrice(t.id)!,
+      ];
+      expect(prices, [...prices]..sort());
+    });
+
+    test('new themes can be bought and equipped', () {
+      final store = InMemoryKeyValueStore()
+        ..values['wallet.coins'] = 1500
+        ..values['wallet.welcome_given'] = 1;
+      final services = AppServices.withStore(store);
+      for (final id in ['ocean', 'galaxy', 'gold']) {
+        expect(services.wallet.buyTheme(id), PurchaseResult.purchased);
+        expect(services.equipTheme(id), isTrue);
+        expect(services.blockTheme.id, id);
+      }
+      expect(services.wallet.coins, 0);
     });
 
     test('power-ups: Bomb 120, Shuffle 80', () {

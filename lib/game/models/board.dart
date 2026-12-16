@@ -4,7 +4,7 @@ import 'jewel_color.dart';
 /// Immutable game board. Each cell is either empty (`null`) or holds the
 /// jewel colour of the block occupying it.
 ///
-/// Width and height are parameters (8×8 for Classic) so Adventure boards can
+/// Width and height are parameters (8×8 for Classic) so other board sizes can
 /// reuse the same model later.
 class Board {
   Board._(this.width, this.height, List<JewelColor?> cells)

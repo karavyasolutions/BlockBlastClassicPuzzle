@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
+import '../core/ads/ad_service.dart';
+import '../core/ads/google_ad_service.dart';
 
 import '../core/audio/game_audio.dart';
 import '../core/audio/sound_backend.dart';
@@ -18,6 +23,7 @@ class AppServices {
     required this.wallet,
     required this.audio,
     required this.haptics,
+    required this.ads,
   });
 
   /// Opens local storage and audio. Neither may block play: without
@@ -33,8 +39,11 @@ class AppServices {
     final services = AppServices.withStore(
       store,
       sound: AudioplayersSoundBackend(),
+      ads: GoogleAdService(),
     );
     await services.audio.init();
+    // Not awaited: consent and ad loading must never delay the game.
+    unawaited(services.ads.init());
     return services;
   }
 
@@ -45,6 +54,7 @@ class AppServices {
     SoundBackend? sound,
     HapticPerformer? haptics,
     bool? reduceEffects,
+    AdService? ads,
   }) {
     final settings = SettingsRepository(store);
     if (reduceEffects != null) {
@@ -65,6 +75,7 @@ class AppServices {
         settings: settings,
       ),
       haptics: GameHaptics(settings: settings, perform: haptics),
+      ads: ads ?? FakeAdService(),
     );
   }
 
@@ -73,6 +84,23 @@ class AppServices {
   final WalletRepository wallet;
   final GameAudio audio;
   final GameHaptics haptics;
+  final AdService ads;
+  bool _watchingAd = false;
+
+  /// Plays a rewarded ad; adds the coins only if the player earned them.
+  /// Returns the coins added (0 if closed early, unavailable or already
+  /// playing).
+  Future<int> watchAdForCoins() async {
+    if (_watchingAd) return 0;
+    _watchingAd = true;
+    try {
+      if (!await ads.showRewarded()) return 0;
+      wallet.addCoins(ShopCatalog.adRewardCoins);
+      return ShopCatalog.adRewardCoins;
+    } finally {
+      _watchingAd = false;
+    }
+  }
 
   bool get reduceEffects => settings.value.reduceEffects;
 

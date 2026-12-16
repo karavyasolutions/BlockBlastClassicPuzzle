@@ -1,3 +1,5 @@
+import '../../app/widgets/ad_banner.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -32,6 +34,7 @@ class SettingsScreen extends StatelessWidget {
         services.settings.update(change);
 
     return Scaffold(
+      bottomNavigationBar: const AdBanner(),
       body: DecoratedBox(
         decoration: AppTheme.backgroundDecoration,
         child: SafeArea(

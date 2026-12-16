@@ -19,8 +19,8 @@ import '../../game/models/piece_catalogue.dart';
 import '../../game/widgets/piece_view.dart';
 import '../../app/theme/typography.dart';
 
-/// Home: logo, best score, coins, big PLAY button, and navigation to
-/// Modes, Shop and Settings. Adventure is "Coming soon" until Phase 9.
+/// Home: logo, best score, coins, big PLAY button, and navigation to the
+/// Shop and Settings.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -119,20 +119,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 fontSize: 28,
                                 onPressed: _play,
                               ),
-                              const SizedBox(height: 14),
-                              const JoyButton(
-                                key: ValueKey('adventure'),
-                                label: 'ADVENTURE',
-                                badge: 'Coming soon',
-                                color: GameColors.amber,
-                                icon: Icons.map_rounded,
-                                height: 58,
-                                fontSize: 20,
-                                onPressed: null,
-                              ),
                               const Spacer(),
                               _BottomActions(
-                                onModes: () => _open(AppRoutes.modeSelect()),
                                 onShop: () => _open(AppRoutes.shop()),
                                 onSettings: () => _open(AppRoutes.settings()),
                               ),
@@ -311,13 +299,8 @@ class _SamplePiecesState extends State<_SamplePieces>
 }
 
 class _BottomActions extends StatelessWidget {
-  const _BottomActions({
-    required this.onModes,
-    required this.onShop,
-    required this.onSettings,
-  });
+  const _BottomActions({required this.onShop, required this.onSettings});
 
-  final VoidCallback onModes;
   final VoidCallback onShop;
   final VoidCallback onSettings;
 
@@ -327,26 +310,12 @@ class _BottomActions extends StatelessWidget {
       children: [
         Expanded(
           child: JoyButton(
-            key: const ValueKey('modes'),
-            label: 'MODES',
-            icon: Icons.grid_view_rounded,
-            color: GameColors.sapphire,
-            height: 72,
-            fontSize: 15,
-            iconAbove: true,
-            onPressed: onModes,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: JoyButton(
             key: const ValueKey('shop'),
             label: 'SHOP',
             icon: Icons.storefront_rounded,
             color: GameColors.ruby,
-            height: 72,
-            fontSize: 15,
-            iconAbove: true,
+            height: 58,
+            fontSize: 18,
             onPressed: onShop,
           ),
         ),
@@ -357,9 +326,8 @@ class _BottomActions extends StatelessWidget {
             label: 'SETTINGS',
             icon: Icons.settings_rounded,
             color: GameColors.amethyst,
-            height: 72,
-            fontSize: 15,
-            iconAbove: true,
+            height: 58,
+            fontSize: 18,
             onPressed: onSettings,
           ),
         ),

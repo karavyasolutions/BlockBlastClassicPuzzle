@@ -1,10 +1,7 @@
-/// Game modes. Only Classic is playable so far; the others arrive in
-/// Phase 9. Each mode keeps its own best score.
+/// Game modes. The game has a single mode, Classic; saves and best scores
+/// are still keyed by mode so the format stays stable.
 enum GameMode {
-  classic('classic'),
-  adventure('adventure'),
-  daily('daily'),
-  timeRush('time_rush');
+  classic('classic');
 
   const GameMode(this.storageKey);
 

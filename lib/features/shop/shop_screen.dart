@@ -1,3 +1,5 @@
+import '../../app/widgets/ad_banner.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_services.dart';
@@ -61,6 +63,21 @@ class _ShopScreenState extends State<ShopScreen> {
     _toast('You need $missing more coins.');
   }
 
+  Future<void> _watchAd() async {
+    if (_busy) return;
+    _busy = true;
+    final services = AppScope.of(context);
+    final coins = await services.watchAdForCoins();
+    _busy = false;
+    if (!mounted) return;
+    if (coins > 0) {
+      services.audio.purchase();
+      _toast('+$coins coins! Thanks for watching.');
+    } else {
+      _toast('No coins this time: the ad was closed early.');
+    }
+  }
+
   Future<void> _buyTheme(BlockTheme theme) async {
     if (_busy) return;
     final services = AppScope.of(context);
@@ -106,6 +123,7 @@ class _ShopScreenState extends State<ShopScreen> {
     final services = AppScope.of(context);
     final wallet = services.wallet;
     return Scaffold(
+      bottomNavigationBar: const AdBanner(),
       body: DecoratedBox(
         decoration: AppTheme.backgroundDecoration,
         child: SafeArea(
@@ -153,34 +171,43 @@ class _ShopScreenState extends State<ShopScreen> {
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  children: switch (_tab) {
-                    ShopTab.themes => [
-                      for (final theme in BlockTheme.all)
-                        _ThemeCard(
-                          theme: theme.withSymbols(
-                            services.settings.value.colorBlindSymbols,
+                  children: [
+                    ValueListenableBuilder<bool>(
+                      valueListenable: services.ads.rewardedReady,
+                      builder: (context, ready, _) => ready
+                          ? _WatchAdCard(onWatch: _watchAd)
+                          : const SizedBox.shrink(),
+                    ),
+                    ...switch (_tab) {
+                      ShopTab.themes => [
+                        for (final theme in BlockTheme.all)
+                          _ThemeCard(
+                            theme: theme.withSymbols(
+                              services.settings.value.colorBlindSymbols,
+                            ),
+                            price: ShopCatalog.themePrice(theme.id)!,
+                            owned: wallet.ownsTheme(theme.id),
+                            equipped:
+                                services.settings.value.blockThemeId ==
+                                theme.id,
+                            onBuy: () => _buyTheme(theme),
+                            onEquip: () => services.equipTheme(theme.id),
                           ),
-                          price: ShopCatalog.themePrice(theme.id)!,
-                          owned: wallet.ownsTheme(theme.id),
-                          equipped:
-                              services.settings.value.blockThemeId == theme.id,
-                          onBuy: () => _buyTheme(theme),
-                          onEquip: () => services.equipTheme(theme.id),
+                      ],
+                      ShopTab.powerUps => [
+                        for (final p in PowerUp.values)
+                          _PowerUpCard(
+                            powerUp: p,
+                            owned: wallet.stock(p),
+                            onBuy: () => _buyPowerUp(p),
+                          ),
+                        const _Hint(
+                          'Each power-up can be used once per game. Find them '
+                          'under the board while you play.',
                         ),
-                    ],
-                    ShopTab.powerUps => [
-                      for (final p in PowerUp.values)
-                        _PowerUpCard(
-                          powerUp: p,
-                          owned: wallet.stock(p),
-                          onBuy: () => _buyPowerUp(p),
-                        ),
-                      const _Hint(
-                        'Each power-up can be used once per game. Find them '
-                        'under the board while you play.',
-                      ),
-                    ],
-                  },
+                      ],
+                    },
+                  ],
                 ),
               ),
             ],
@@ -456,6 +483,60 @@ class _PriceButton extends StatelessWidget {
       height: 50,
       fontSize: 17,
       onPressed: onPressed,
+    );
+  }
+}
+
+/// "Watch a short ad, get 10 coins" offer. Only shown while an ad is ready,
+/// and only plays when the player taps it.
+class _WatchAdCard extends StatelessWidget {
+  const _WatchAdCard({required this.onWatch});
+
+  final VoidCallback onWatch;
+
+  @override
+  Widget build(BuildContext context) {
+    return _ItemCard(
+      child: Row(
+        children: [
+          const CoinIcon(size: 56),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Free coins!',
+                  style: TextStyle(
+                    fontFamily: AppFonts.display,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 22,
+                    color: GameColors.outlineNavy,
+                  ),
+                ),
+                Text(
+                  'Watch a short ad to get ${ShopCatalog.adRewardCoins} coins',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: GameColors.outlineNavy,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                JoyButton(
+                  key: const ValueKey('shop-watch-ad'),
+                  label: 'WATCH AD +${ShopCatalog.adRewardCoins}',
+                  icon: Icons.ondemand_video_rounded,
+                  color: GameColors.emerald,
+                  height: 50,
+                  fontSize: 17,
+                  onPressed: onWatch,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

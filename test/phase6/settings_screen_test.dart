@@ -299,7 +299,7 @@ void main() {
     final h = Harness();
     await h.launch(tester);
     h.sound.played.clear();
-    await tapKey(tester, 'modes');
+    await tapKey(tester, 'shop');
     expect(h.sound.played, ['tap.wav']);
     expect(find.byType(HomeScreen, skipOffstage: false), findsOneWidget);
   });

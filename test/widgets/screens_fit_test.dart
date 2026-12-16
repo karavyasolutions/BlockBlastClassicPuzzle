@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jewel_lines/app/app.dart';
 import 'package:jewel_lines/app/app_services.dart';
+import 'package:jewel_lines/core/ads/ad_service.dart';
 import 'package:jewel_lines/data/local/key_value_store.dart';
 import 'package:jewel_lines/data/models/game_snapshot.dart';
 import 'package:jewel_lines/data/repositories/game_repository.dart';
@@ -59,8 +60,12 @@ void main() {
 
       await tester.pumpWidget(
         BlockBlastApp(
-          loadServices: () async =>
-              AppServices.withStore(store, reduceEffects: true),
+          loadServices: () async => AppServices.withStore(
+            store,
+            reduceEffects: true,
+            // Real banners are ~50–90 px; check screens still fit.
+            ads: FakeAdService(bannerHeight: 90),
+          ),
           splashMinDuration: Duration.zero,
         ),
       );
@@ -80,7 +85,10 @@ void main() {
       await step('restart'); // confirmation dialog (score 650)
       await step('keep-playing');
       await step('home');
-      await step('modes');
+      await step('shop');
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await step('settings');
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       await step('play'); // Continue dialog

@@ -45,18 +45,9 @@ abstract final class GeneratorTuning {
 /// has a legal placement whenever any catalogue shape can still fit. Prefers
 /// sets where all three pieces fit. Never loops unboundedly.
 ///
-/// Deterministic for a given [Random] seed and inputs, so Daily mode can
-/// share a sequence.
+/// Deterministic for a given [Random] seed and inputs (reproducible tests).
 class PieceGenerator {
   PieceGenerator({Random? random}) : _random = random ?? Random();
-
-  /// Generator seeded from a calendar date (for Daily mode): the same date
-  /// always yields the same sequence for the same moves.
-  factory PieceGenerator.forDate(DateTime date) =>
-      PieceGenerator(random: Random(dateSeed(date)));
-
-  static int dateSeed(DateTime date) =>
-      date.year * 10000 + date.month * 100 + date.day;
 
   final Random _random;
 

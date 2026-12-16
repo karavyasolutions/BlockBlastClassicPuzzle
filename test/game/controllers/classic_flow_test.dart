@@ -227,10 +227,7 @@ void main() {
       expect(repo.bestScore(GameMode.classic), 0);
       await repo.recordScore(GameMode.classic, 300);
       await repo.recordScore(GameMode.classic, 120);
-      await repo.recordScore(GameMode.daily, 50);
       expect(repo.bestScore(GameMode.classic), 300);
-      expect(repo.bestScore(GameMode.daily), 50);
-      expect(repo.bestScore(GameMode.timeRush), 0);
     });
 
     test('active game save, load and clear', () async {
@@ -242,7 +239,6 @@ void main() {
         repo.loadActiveGame(GameMode.classic)?.tray.map((e) => e?.id),
         game.tray.map((e) => e?.id),
       );
-      expect(repo.loadActiveGame(GameMode.daily), isNull);
       await repo.clearActiveGame(GameMode.classic);
       expect(repo.loadActiveGame(GameMode.classic), isNull);
       game.dispose();

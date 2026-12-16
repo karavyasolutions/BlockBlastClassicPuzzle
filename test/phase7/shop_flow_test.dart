@@ -71,7 +71,17 @@ class Harness {
 }
 
 Future<void> tapKey(WidgetTester tester, String key) async {
-  await tester.ensureVisible(find.byKey(ValueKey(key)));
+  final finder = find.byKey(ValueKey(key));
+  // Long lists build items lazily: scroll until it exists (down, then up).
+  if (finder.evaluate().isEmpty) {
+    final list = find.byType(Scrollable).first;
+    try {
+      await tester.scrollUntilVisible(finder, 200, scrollable: list);
+    } on StateError {
+      await tester.scrollUntilVisible(finder, -200, scrollable: list);
+    }
+  }
+  await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(ValueKey(key)));
   await tester.pumpAndSettle();
@@ -107,8 +117,8 @@ void main() {
     await tapKey(tester, 'shop');
     expect(find.byType(ShopScreen), findsOneWidget);
     expect(coinText(tester, 'shop-coins'), '100');
-    // No ad button yet.
-    expect(find.textContaining('ad', findRichText: true), findsNothing);
+    // Rewarded-ad offer (test ads are ready).
+    expect(find.byKey(const ValueKey('shop-watch-ad')), findsOneWidget);
   });
 
   testWidgets('buying a theme: confirm, charge once, equip', (tester) async {

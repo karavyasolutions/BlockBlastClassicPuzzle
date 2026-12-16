@@ -91,13 +91,18 @@ void main() {
   });
 
   group('BlockTheme', () {
-    test('four themes with stable ids and all seven colours', () {
+    test('seven themes with stable ids and all seven colours', () {
       expect(BlockTheme.all.map((t) => t.id), [
         'jewel',
         'candy',
         'wood',
         'neon',
+        'ocean',
+        'galaxy',
+        'gold',
       ]);
+      // Each theme has its own drawing style.
+      expect(BlockTheme.all.map((t) => t.style).toSet(), hasLength(7));
       for (final t in BlockTheme.all) {
         for (final c in JewelColor.values) {
           expect(() => t[c], returnsNormally, reason: '${t.id} $c');

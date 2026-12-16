@@ -35,20 +35,6 @@ void main() {
       }
     });
 
-    test('daily seed: same date repeats, different dates differ', () {
-      List<String> seq(DateTime d) {
-        final g = PieceGenerator.forDate(d);
-        return [
-          for (var i = 0; i < 10; i++)
-            ...ids(g.nextSet(board: Board.empty(), score: 0, firstId: 0)),
-        ];
-      }
-
-      expect(seq(DateTime(2026, 12, 15)), seq(DateTime(2026, 12, 15, 23, 59)));
-      expect(seq(DateTime(2026, 12, 15)), isNot(seq(DateTime(2026, 12, 16))));
-      expect(PieceGenerator.dateSeed(DateTime(2026, 1, 2)), 20260102);
-    });
-
     test('assigns consecutive ids from firstId', () {
       final set = PieceGenerator(random: Random(3))
           .nextSet(board: Board.empty(), score: 0, firstId: 7);

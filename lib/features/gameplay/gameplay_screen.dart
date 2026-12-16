@@ -1,3 +1,5 @@
+import '../../app/widgets/ad_banner.dart';
+
 import 'dart:async';
 import 'dart:math';
 
@@ -5,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_services.dart';
+import '../../core/ads/ad_config.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/game_colors.dart';
 import '../../data/repositories/game_repository.dart';
@@ -108,6 +111,7 @@ class _GameplayScreenState extends State<GameplayScreen>
   StreamSubscription<Object>? _placementFeedback;
   bool _wasGameOver = false;
   Timer? _gameOverSound;
+  Timer? _gameOverAd;
 
   /// Bomb selected: the next board tap blasts a 3×3 area.
   bool _bombArmed = false;
@@ -151,6 +155,13 @@ class _GameplayScreenState extends State<GameplayScreen>
       // as the Game Over card appears.
       _gameOverSound = Timer(const Duration(milliseconds: 700), () {
         if (mounted && _game.isGameOver) _services?.audio.gameOver();
+      });
+      // Full-screen ad on every game over, once the Game Over card is up;
+      // when it closes the player is back on the card.
+      _gameOverAd = Timer(AdConfig.gameOverAdDelay, () {
+        if (mounted && _game.isGameOver && !_leaving) {
+          _services?.ads.showInterstitial();
+        }
       });
     }
     _wasGameOver = over;
@@ -218,6 +229,7 @@ class _GameplayScreenState extends State<GameplayScreen>
     WidgetsBinding.instance.removeObserver(this);
     _placementFeedback?.cancel();
     _gameOverSound?.cancel();
+    _gameOverAd?.cancel();
     _game.removeListener(_onGameChanged);
     _services?.audio.setDucked(false);
     _autosave?.dispose();
@@ -335,6 +347,17 @@ class _GameplayScreenState extends State<GameplayScreen>
     _services?.haptics.powerUp();
   }
 
+  Future<void> _watchAdForCoins() async {
+    final coins = await _services?.watchAdForCoins() ?? 0;
+    if (!mounted) return;
+    if (coins > 0) {
+      _services?.audio.purchase();
+      _toast('+$coins coins! Thanks for watching.');
+    } else {
+      _toast('No coins this time: the ad was closed early.');
+    }
+  }
+
   /// Board tapped while the Bomb is armed.
   void _onBombTap(Offset local, Size boardSize) {
     final wallet = _wallet;
@@ -393,6 +416,7 @@ class _GameplayScreenState extends State<GameplayScreen>
 
   Widget _buildScaffold() {
     return Scaffold(
+      bottomNavigationBar: const AdBanner(),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -414,6 +438,8 @@ class _GameplayScreenState extends State<GameplayScreen>
                 ? GameOverOverlay(
                     rescues: _rescues,
                     onRescue: _onPowerUp,
+                    rewardedReady: _services?.ads.rewardedReady,
+                    onWatchAd: _services == null ? null : _watchAdForCoins,
                     score: _game.score,
                     bestScore: _game.bestScore,
                     isNewBest: _game.isNewBest,

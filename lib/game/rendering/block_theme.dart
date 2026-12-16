@@ -4,7 +4,10 @@ import '../../app/theme/game_colors.dart';
 import '../models/jewel_color.dart';
 
 /// How blocks are drawn (see `BlockPainting`).
-enum BlockStyle { jewel, candy, wood, neon }
+enum BlockStyle { jewel, candy, wood, neon, bubble, galaxy, gold }
+
+/// Decoration drawn on the board behind the slots.
+enum BoardDecor { none, bubbles, stars }
 
 /// A cosmetic block theme: colours for the seven block identities, board
 /// colours and drawing style. Never affects game rules.
@@ -19,6 +22,7 @@ class BlockTheme {
     required this.emptySlot,
     required this.outline,
     this.tray = const Color(0xCCFFFFFF),
+    this.decor = BoardDecor.none,
     this.showSymbols = false,
   });
 
@@ -34,6 +38,9 @@ class BlockTheme {
 
   /// Background of the piece tray, so pieces read well in every theme.
   final Color tray;
+
+  /// Board background decoration (shows through see-through empty slots).
+  final BoardDecor decor;
 
   /// Colour-blind mode: a distinct symbol on every block colour.
   final bool showSymbols;
@@ -52,6 +59,7 @@ class BlockTheme {
           emptySlot: emptySlot,
           outline: outline,
           tray: tray,
+          decor: decor,
           showSymbols: show,
         );
 
@@ -139,7 +147,71 @@ class BlockTheme {
     tray: Color(0xEE1A1440),
   );
 
-  static const all = [jewel, candy, wood, neon];
+  /// Bubbly underwater theme.
+  static const ocean = BlockTheme(
+    id: 'ocean',
+    name: 'Ocean',
+    style: BlockStyle.bubble,
+    colors: {
+      JewelColor.ruby: Color(0xFFFF6F7D),
+      JewelColor.amber: Color(0xFFFFA552),
+      JewelColor.topaz: Color(0xFFFFE066),
+      JewelColor.emerald: Color(0xFF5BE39A),
+      JewelColor.aqua: Color(0xFF7AF4FF),
+      JewelColor.sapphire: Color(0xFF8FB8FF),
+      JewelColor.amethyst: Color(0xFFD69BFF),
+    },
+    boardTop: Color(0xFF1386B8),
+    boardBottom: Color(0xFF0A4F7E),
+    emptySlot: Color(0x99063F66),
+    outline: Color(0xFF063A5C),
+    decor: BoardDecor.bubbles,
+  );
+
+  /// Starry space theme.
+  static const galaxy = BlockTheme(
+    id: 'galaxy',
+    name: 'Galaxy',
+    style: BlockStyle.galaxy,
+    colors: {
+      JewelColor.ruby: Color(0xFFFF5C93),
+      JewelColor.amber: Color(0xFFFFA45C),
+      JewelColor.topaz: Color(0xFFFFE15C),
+      JewelColor.emerald: Color(0xFF52EFA4),
+      JewelColor.aqua: Color(0xFF52DEFF),
+      JewelColor.sapphire: Color(0xFF7D8BFF),
+      JewelColor.amethyst: Color(0xFFD27DFF),
+    },
+    boardTop: Color(0xFF2A2170),
+    boardBottom: Color(0xFF0D0B2E),
+    emptySlot: Color(0x88151345),
+    outline: Color(0xFF0A0826),
+    tray: Color(0xEE1C1850),
+    decor: BoardDecor.stars,
+  );
+
+  /// Gemstones set in gold — the most premium look.
+  static const gold = BlockTheme(
+    id: 'gold',
+    name: 'Gold',
+    style: BlockStyle.gold,
+    colors: {
+      JewelColor.ruby: Color(0xFFE8195F),
+      JewelColor.amber: Color(0xFFFF8A00),
+      JewelColor.topaz: Color(0xFFFFD000),
+      JewelColor.emerald: Color(0xFF00B86B),
+      JewelColor.aqua: Color(0xFF00C9CF),
+      JewelColor.sapphire: Color(0xFF2F62FF),
+      JewelColor.amethyst: Color(0xFFA03BFF),
+    },
+    boardTop: Color(0xFF7A1735),
+    boardBottom: Color(0xFF4B0B20),
+    emptySlot: Color(0xFF8A2545),
+    outline: Color(0xFF6B4700),
+  );
+
+  /// In Shop order (cheapest first).
+  static const all = [jewel, candy, wood, neon, ocean, galaxy, gold];
 
   static BlockTheme byId(String id) =>
       all.firstWhere((t) => t.id == id, orElse: () => jewel);

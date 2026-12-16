@@ -1,8 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Needed to load ads (release builds don't add it automatically). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="Block Blast Classic Puzzle"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- AdMob app ID. This is Google's TEST ID: replace it with the real
+             one before release (also in lib/core/ads/ad_config.dart). -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

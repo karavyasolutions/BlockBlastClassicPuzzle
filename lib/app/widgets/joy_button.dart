@@ -13,7 +13,6 @@ class JoyButton extends StatefulWidget {
     required this.onPressed,
     this.color = GameColors.emerald,
     this.icon,
-    this.badge,
     this.height = 64,
     this.fontSize = 22,
     this.iconAbove = false,
@@ -26,8 +25,6 @@ class JoyButton extends StatefulWidget {
   final Color color;
   final IconData? icon;
 
-  /// Small text chip (e.g. "Coming soon") shown at the trailing edge.
-  final String? badge;
   final double height;
   final double fontSize;
 
@@ -57,9 +54,7 @@ class _JoyButtonState extends State<JoyButton> {
     return Semantics(
       button: true,
       enabled: _enabled,
-      label: widget.badge == null
-          ? widget.label
-          : '${widget.label}, ${widget.badge}',
+      label: widget.label,
       excludeSemantics: true,
       child: GestureDetector(
         onTapDown: (_) => _setDown(true),
@@ -155,26 +150,6 @@ class _JoyButtonState extends State<JoyButton> {
           Flexible(
             child: FittedBox(fit: BoxFit.scaleDown, child: _label(textColor)),
           ),
-          if (widget.badge != null) ...[
-            const SizedBox(width: 8),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                child: Text(
-                  widget.badge!,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: GameColors.outlineNavy,
-                  ),
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );

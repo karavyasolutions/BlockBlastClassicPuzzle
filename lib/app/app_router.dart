@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../features/gameplay/gameplay_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/how_to_play/how_to_play_screen.dart';
-import '../features/mode_select/mode_select_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shop/shop_screen.dart';
 import '../game/models/game_mode.dart';
@@ -15,9 +14,6 @@ import 'theme/typography.dart';
 /// All app routes in one place.
 abstract final class AppRoutes {
   static Route<void> home() => _fade(const HomeScreen());
-
-  static Route<void> modeSelect() =>
-      MaterialPageRoute(builder: (_) => const ModeSelectScreen());
 
   static Route<void> settings() =>
       MaterialPageRoute(builder: (_) => const SettingsScreen());

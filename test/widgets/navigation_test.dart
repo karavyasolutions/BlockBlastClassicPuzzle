@@ -8,7 +8,6 @@ import 'package:jewel_lines/data/repositories/game_repository.dart';
 import 'package:jewel_lines/features/gameplay/gameplay_screen.dart';
 import 'package:jewel_lines/features/home/home_screen.dart';
 import 'package:jewel_lines/features/how_to_play/how_to_play_screen.dart';
-import 'package:jewel_lines/features/mode_select/mode_select_screen.dart';
 import 'package:jewel_lines/features/pause/pause_overlay.dart';
 import 'package:jewel_lines/features/splash/splash_screen.dart';
 import 'package:jewel_lines/game/controllers/drag_controller.dart';
@@ -231,14 +230,6 @@ void main() {
       expect(find.byType(GameplayScreen), findsNothing);
     });
 
-    testWidgets('Adventure is shown but not playable yet', (tester) async {
-      await launch(tester, returningPlayer());
-      expect(find.text('Coming soon'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('adventure')));
-      await tester.pumpAndSettle();
-      expect(find.byType(HomeScreen), findsOneWidget);
-    });
-
     testWidgets('Back needs a second press to exit', (tester) async {
       final calls = <String>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -263,28 +254,6 @@ void main() {
       await tester.pump();
       expect(calls.where((c) => c == 'SystemNavigator.pop'), hasLength(1));
       await tester.pumpAndSettle();
-    });
-  });
-
-  group('Mode Select', () {
-    testWidgets('Classic plays; other modes are coming soon', (tester) async {
-      await launch(tester, returningPlayer());
-      await tapKey(tester, 'modes');
-      expect(find.byType(ModeSelectScreen), findsOneWidget);
-      expect(find.text('Coming soon'), findsNWidgets(3));
-      expect(find.text('Best: 0'), findsOneWidget);
-
-      await tester.tap(find.byKey(const ValueKey('mode-daily')));
-      await tester.pumpAndSettle();
-      expect(find.byType(GameplayScreen), findsNothing);
-
-      await tapKey(tester, 'mode-classic');
-      expect(find.byType(GameplayScreen), findsOneWidget);
-      await systemBack(tester); // Pause
-      await tapKey(tester, 'home'); // back to Mode Select
-      expect(find.byType(ModeSelectScreen), findsOneWidget);
-      await systemBack(tester);
-      expect(find.byType(HomeScreen), findsOneWidget);
     });
   });
 

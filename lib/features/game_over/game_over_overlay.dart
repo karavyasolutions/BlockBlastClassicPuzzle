@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/game_colors.dart';
@@ -5,6 +6,7 @@ import '../../app/widgets/block_buddy.dart';
 import '../../app/widgets/confetti.dart';
 import '../../app/widgets/joy_button.dart';
 import '../../game/models/jewel_color.dart';
+import '../../data/models/shop_catalog.dart';
 import '../../game/models/power_up.dart';
 import '../../game/widgets/outlined_text.dart';
 import '../../app/theme/typography.dart';
@@ -26,6 +28,8 @@ class GameOverOverlay extends StatefulWidget {
     this.reduceEffects = false,
     this.rescues = const [],
     this.onRescue,
+    this.rewardedReady,
+    this.onWatchAd,
   });
 
   final int score;
@@ -41,6 +45,13 @@ class GameOverOverlay extends StatefulWidget {
   /// Owned, unused power-ups that could keep this game going.
   final List<PowerUp> rescues;
   final ValueChanged<PowerUp>? onRescue;
+
+  /// Whether a rewarded ad can be shown; the "Watch ad" button only
+  /// appears while one is ready.
+  final ValueListenable<bool>? rewardedReady;
+
+  /// Plays a rewarded ad for coins (player-initiated only).
+  final VoidCallback? onWatchAd;
 
   @override
   State<GameOverOverlay> createState() => _GameOverOverlayState();
@@ -89,7 +100,7 @@ class _GameOverOverlayState extends State<GameOverOverlay>
             scale: widget.reduceEffects
                 ? const AlwaysStoppedAnimation(1)
                 : Tween(begin: 0.85, end: 1.0).animate(_pop),
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 360),
@@ -190,6 +201,28 @@ class _GameOverOverlayState extends State<GameOverOverlay>
                             ],
                           ),
                         ],
+                        if (widget.rewardedReady != null &&
+                            widget.onWatchAd != null)
+                          ValueListenableBuilder<bool>(
+                            valueListenable: widget.rewardedReady!,
+                            builder: (context, ready, _) => ready
+                                ? Padding(
+                                    padding: const EdgeInsets.only(top: 12),
+                                    child: JoyButton(
+                                      key: const ValueKey('watch-ad'),
+                                      label:
+                                          'WATCH AD +${ShopCatalog.adRewardCoins} COINS',
+                                      icon: Icons.ondemand_video_rounded,
+                                      color: GameColors.amber,
+                                      height: 52,
+                                      fontSize: 17,
+                                      onPressed: _pressed
+                                          ? null
+                                          : widget.onWatchAd,
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
                         const SizedBox(height: 20),
                         JoyButton(
                           key: const ValueKey('play-again'),

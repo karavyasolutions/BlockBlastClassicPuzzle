@@ -29,6 +29,12 @@ android {
         versionName = flutter.versionName
     }
 
+    lint {
+        // Android lint crashes analysing webview_flutter_android (pulled in by
+        // google_mobile_ads): a known lint bug, not an issue in this app.
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/board.dart';
@@ -34,6 +36,8 @@ class BoardPainter extends CustomPainter {
         ).createShader(panel),
     );
 
+    _paintDecor(canvas, panel);
+
     final grid = gridRect(size);
     final cellW = grid.width / board.width;
     final cellH = grid.height / board.height;
@@ -53,6 +57,65 @@ class BoardPainter extends CustomPainter {
           BlockPainting.paintThemedBlock(canvas, cell, palette, color);
         }
       }
+    }
+  }
+
+  /// Fixed (not random per frame) positions as fractions of the panel:
+  /// (x, y, size).
+  static final List<(double, double, double)> _spots = () {
+    final r = math.Random(7);
+    return [
+      for (var i = 0; i < 46; i++)
+        (r.nextDouble(), r.nextDouble(), r.nextDouble()),
+    ];
+  }();
+
+  void _paintDecor(Canvas canvas, Rect panel) {
+    final side = panel.shortestSide;
+    switch (palette.decor) {
+      case BoardDecor.none:
+        return;
+      case BoardDecor.stars:
+        for (final (i, (x, y, s)) in _spots.indexed) {
+          final c = Offset(
+            panel.left + x * panel.width,
+            panel.top + y * panel.height,
+          );
+          if (i % 8 == 0) {
+            canvas.drawPath(
+              BlockPainting.sparklePath(c, side * (0.012 + s * 0.014)),
+              Paint()..color = Colors.white.withValues(alpha: 0.75),
+            );
+          } else {
+            canvas.drawCircle(
+              c,
+              side * (0.0025 + s * 0.004),
+              Paint()..color = Colors.white.withValues(alpha: 0.35 + s * 0.5),
+            );
+          }
+        }
+      case BoardDecor.bubbles:
+        for (final (i, (x, y, s)) in _spots.indexed) {
+          if (i.isOdd) continue;
+          final c = Offset(
+            panel.left + x * panel.width,
+            panel.top + y * panel.height,
+          );
+          final radius = side * (0.012 + s * 0.03);
+          canvas.drawCircle(
+            c,
+            radius,
+            Paint()..color = Colors.white.withValues(alpha: 0.07),
+          );
+          canvas.drawCircle(
+            c,
+            radius,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = side * 0.004
+              ..color = Colors.white.withValues(alpha: 0.3),
+          );
+        }
     }
   }
 

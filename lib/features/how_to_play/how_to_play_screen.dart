@@ -1,3 +1,5 @@
+import '../../app/widgets/ad_banner.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -129,6 +131,7 @@ class _HowToPlayScreenState extends State<HowToPlayScreen> {
         if (!didPop) _finish(startGame: false);
       },
       child: Scaffold(
+        bottomNavigationBar: const AdBanner(),
         body: DecoratedBox(
           decoration: AppTheme.backgroundDecoration,
           child: SafeArea(
@@ -217,8 +220,10 @@ class _CardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Small phones (plus the banner ad) need tighter spacing.
+    final compact = MediaQuery.sizeOf(context).height < 640;
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(compact ? 10 : 20),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -226,7 +231,7 @@ class _CardView extends StatelessWidget {
           border: Border.all(color: GameColors.outlineNavy, width: 3),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(compact ? 12 : 20),
           child: Column(
             children: [
               Expanded(
@@ -256,7 +261,7 @@ class _CardView extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: compact ? 8 : 16),
               Text(
                 card.title,
                 textAlign: TextAlign.center,

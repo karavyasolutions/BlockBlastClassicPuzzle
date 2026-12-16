@@ -46,6 +46,14 @@ class WalletRepository extends ChangeNotifier {
 
   bool canAfford(int price) => _coins >= price;
 
+  /// Adds earned coins (e.g. after a rewarded ad).
+  void addCoins(int amount) {
+    if (amount <= 0) return;
+    _coins += amount;
+    _changed();
+    _store.setInt(_coinsKey, _coins);
+  }
+
   /// Buys theme [id]. Does nothing if already owned or too expensive.
   PurchaseResult buyTheme(String id) {
     final price = ShopCatalog.themePrice(id);
