@@ -5,11 +5,10 @@
         android:label="Block Blast Classic Puzzle"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
-        <!-- AdMob app ID. This is Google's TEST ID: replace it with the real
-             one before release (also in lib/core/ads/ad_config.dart). -->
+        <!-- AdMob app ID, from android/admob.properties (see app/build.gradle.kts). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="${admobAppId}"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

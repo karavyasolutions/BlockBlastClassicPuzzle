@@ -641,7 +641,7 @@ Tasks:
 - Integrate a current, Flutter-compatible ad provider after checking its official documentation.
 - Implement rewarded revive, free Bomb and optional coin reward.
 - Interstitial on every Game Over; banners on every screen except Home and Splash; rewarded "Watch ad +10 coins" on the Game Over card and in the Shop.
-- Development uses Google's test ad IDs (`lib/core/ads/ad_config.dart` and AndroidManifest.xml); swap in real AdMob IDs before release.
+- Real AdMob app ID in `android/admob.properties`; real ad unit IDs in `lib/core/ads/ad_config.dart` are used in release builds only. Debug/profile builds use Google's test units.
 - Add Remove Ads purchase only if desired.
 - Add consent, privacy and test/production configuration.
 
