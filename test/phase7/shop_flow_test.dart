@@ -142,8 +142,16 @@ void main() {
 
     // Too expensive now: explains instead of buying.
     await tapKey(tester, 'shop-theme-wood');
-    expect(find.text('You need 150 more coins.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('not-enough-coins')), findsOneWidget);
+    expect(
+      find.text(
+        'Wood theme costs 200 coins.\nYou have 50, so you need 150 more.',
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const ValueKey('confirm-buy')), findsNothing);
+    await tapKey(tester, 'not-enough-ok');
+    expect(find.byKey(const ValueKey('not-enough-coins')), findsNothing);
     expect(h.services.wallet.coins, 50);
 
     // Switch back to an owned theme.
@@ -165,7 +173,7 @@ void main() {
     await tapKey(tester, 'confirm-buy');
     await tapKey(tester, 'shop-buy-shuffle');
     await tapKey(tester, 'confirm-buy');
-    expect(h.services.wallet.coins, 250 - 120 - 80);
+    expect(h.services.wallet.coins, 250 - 30 - 30);
     expect(h.services.wallet.stock(PowerUp.bomb), 1);
     expect(h.services.wallet.stock(PowerUp.shuffle), 1);
     expect(find.text('You have: 1'), findsNWidgets(2));
@@ -222,18 +230,28 @@ void main() {
   });
 
   testWidgets('no stock: buy from the game, then it is used', (tester) async {
-    final h = Harness(coins: 100);
+    final h = Harness(coins: 20);
     await h.saveGame(Board.empty(), [p(1, 'square'), p(2, 'line3'), null]);
     await h.launch(tester);
     await tapKey(tester, 'play');
     await tapKey(tester, 'continue-game');
 
-    await tapKey(tester, 'powerup-bomb'); // 120: can't afford
-    expect(find.text('A Bomb costs 120 coins. You have 100.'), findsOneWidget);
+    // 30 coins: can't afford, so a popup (not a toast) explains and offers
+    // a rewarded ad.
+    await tapKey(tester, 'powerup-bomb');
+    expect(find.byKey(const ValueKey('not-enough-coins')), findsOneWidget);
+    expect(
+      find.text('A Bomb costs 30 coins.\nYou have 20, so you need 10 more.'),
+      findsOneWidget,
+    );
+    await tapKey(tester, 'not-enough-watch-ad');
+    expect(find.byKey(const ValueKey('not-enough-coins')), findsNothing);
+    expect(h.services.wallet.coins, 30); // +10 from the ad
+    expect(find.text('TAP BLOCKS TO BLAST!'), findsNothing); // not bought
 
-    await tapKey(tester, 'powerup-shuffle'); // 80: offer to buy
+    await tapKey(tester, 'powerup-shuffle'); // now affordable: offer to buy
     await tapKey(tester, 'confirm-buy');
-    expect(h.services.wallet.coins, 20);
+    expect(h.services.wallet.coins, 0);
     expect(h.services.wallet.stock(PowerUp.shuffle), 0); // bought and used
     final saved = h.services.games.loadActiveGame(GameMode.classic)!;
     expect(saved.usedPowerUps, {PowerUp.shuffle});

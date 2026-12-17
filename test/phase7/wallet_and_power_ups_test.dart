@@ -57,9 +57,9 @@ void main() {
       expect(services.wallet.coins, 0);
     });
 
-    test('power-ups: Bomb 120, Shuffle 80', () {
-      expect(PowerUp.bomb.price, 120);
-      expect(PowerUp.shuffle.price, 80);
+    test('power-ups: Bomb 30, Shuffle 30', () {
+      expect(PowerUp.bomb.price, 30);
+      expect(PowerUp.shuffle.price, 30);
     });
   });
 
@@ -105,10 +105,10 @@ void main() {
     });
 
     test('not enough coins: nothing changes', () {
-      final w = walletWith(100); // just the welcome gift
+      final w = walletWith(20);
       expect(w.buyTheme('candy'), PurchaseResult.notEnoughCoins);
       expect(w.buyPowerUp(PowerUp.bomb), PurchaseResult.notEnoughCoins);
-      expect(w.coins, 100);
+      expect(w.coins, 20);
       expect(w.ownsTheme('candy'), isFalse);
       expect(w.stock(PowerUp.bomb), 0);
     });
@@ -134,7 +134,7 @@ void main() {
       expect(w.buyPowerUp(PowerUp.bomb), PurchaseResult.purchased);
       expect(w.buyPowerUp(PowerUp.shuffle), PurchaseResult.purchased);
       expect(w.buyPowerUp(PowerUp.shuffle), PurchaseResult.purchased);
-      expect(w.coins, 300 - 120 - 80 - 80);
+      expect(w.coins, 300 - 30 - 30 - 30);
       expect(w.stock(PowerUp.bomb), 1);
       expect(w.stock(PowerUp.shuffle), 2);
 
@@ -145,7 +145,7 @@ void main() {
       final reloaded = WalletRepository(store);
       expect(reloaded.stock(PowerUp.bomb), 0);
       expect(reloaded.stock(PowerUp.shuffle), 2);
-      expect(reloaded.coins, 20);
+      expect(reloaded.coins, 210);
     });
 
     test('ignores unknown theme IDs in a saved list', () {

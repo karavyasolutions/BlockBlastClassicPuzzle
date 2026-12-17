@@ -9,7 +9,7 @@ class GameSettings {
     this.colorBlindSymbols = false,
     this.reduceEffects = false,
     this.showDropPreview = true,
-    this.pieceLift = PieceLift.medium,
+    this.pieceLift = PieceLift.high,
     this.blockThemeId = 'jewel',
   });
 

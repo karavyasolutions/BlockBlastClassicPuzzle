@@ -109,7 +109,7 @@ Future<void> dragTo(
   await g.moveTo(
     Offset(
       grid.left + x * cell + piece.shape.width * cell / 2,
-      grid.top + y * cell + piece.shape.height * cell + PieceLift.medium.offset,
+      grid.top + y * cell + piece.shape.height * cell + PieceLift.high.offset,
     ),
   );
   await tester.pump();

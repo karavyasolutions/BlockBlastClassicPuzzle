@@ -13,6 +13,7 @@ import '../../data/repositories/wallet_repository.dart';
 import '../../game/models/power_up.dart';
 import '../../game/rendering/block_theme.dart';
 import '../../game/widgets/theme_swatch.dart';
+import 'not_enough_coins_dialog.dart';
 import 'power_up_icon.dart';
 
 enum ShopTab { themes, powerUps }
@@ -57,10 +58,11 @@ class _ShopScreenState extends State<ShopScreen> {
       );
   }
 
-  void _notEnough(int price) {
-    final services = AppScope.of(context);
-    final missing = price - services.wallet.coins;
-    _toast('You need $missing more coins.');
+  Future<void> _notEnough(String item, int price) async {
+    if (_busy) return;
+    _busy = true;
+    await showNotEnoughCoins(context, item: item, price: price);
+    _busy = false;
   }
 
   Future<void> _watchAd() async {
@@ -82,7 +84,9 @@ class _ShopScreenState extends State<ShopScreen> {
     if (_busy) return;
     final services = AppScope.of(context);
     final price = ShopCatalog.themePrice(theme.id)!;
-    if (!services.wallet.canAfford(price)) return _notEnough(price);
+    if (!services.wallet.canAfford(price)) {
+      return _notEnough('${theme.name} theme', price);
+    }
     _busy = true;
     final ok = await _confirm('${theme.name} theme', price);
     _busy = false;
@@ -93,7 +97,7 @@ class _ShopScreenState extends State<ShopScreen> {
         services.equipTheme(theme.id);
         _toast('${theme.name} unlocked! Your blocks look brand new.');
       case PurchaseResult.notEnoughCoins:
-        _notEnough(price);
+        await _notEnough('${theme.name} theme', price);
       case PurchaseResult.alreadyOwned:
       case PurchaseResult.unknownItem:
         break;
@@ -104,7 +108,7 @@ class _ShopScreenState extends State<ShopScreen> {
     if (_busy) return;
     final services = AppScope.of(context);
     if (!services.wallet.canAfford(powerUp.price)) {
-      return _notEnough(powerUp.price);
+      return _notEnough('A ${powerUp.label}', powerUp.price);
     }
     _busy = true;
     final ok = await _confirm('1 ${powerUp.label}', powerUp.price);
@@ -114,7 +118,7 @@ class _ShopScreenState extends State<ShopScreen> {
       services.audio.purchase();
       _toast('You got a ${powerUp.label}! Use it during a game.');
     } else {
-      _notEnough(powerUp.price);
+      await _notEnough('A ${powerUp.label}', powerUp.price);
     }
   }
 
@@ -478,7 +482,7 @@ class _PriceButton extends StatelessWidget {
     final canAfford = AppScope.of(context).wallet.canAfford(price);
     return JoyButton(
       label: 'BUY $price',
-      icon: Icons.monetization_on_rounded,
+      leading: (size) => CoinIcon(size: size),
       color: canAfford ? GameColors.amber : const Color(0xFFB9BFD3),
       height: 50,
       fontSize: 17,

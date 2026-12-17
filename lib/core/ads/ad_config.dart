@@ -6,12 +6,16 @@ import 'package:flutter/foundation.dart';
 /// `android/app/build.gradle.kts` into AndroidManifest.xml).
 ///
 /// **Ad unit IDs:** release builds use this app's real units. Debug and
-/// profile builds use Google's official test units, so ads seen while
-/// developing are always safe to tap (tapping your own real ads can get the
-/// AdMob account suspended).
+/// profile builds, and release builds made with `--dart-define=TEST_ADS=true`
+/// (tester APKs), use Google's official test units, which are always safe to
+/// tap (tapping your own real ads can get the AdMob account suspended).
 abstract final class AdConfig {
-  /// Real ads only in release builds.
-  static const bool useRealAds = kReleaseMode;
+  /// Forces Google's test ads in a release build, for testers:
+  /// `flutter build apk --release --dart-define=TEST_ADS=true`
+  static const bool forceTestAds = bool.fromEnvironment('TEST_ADS');
+
+  /// Real ads only in release builds (unless [forceTestAds]).
+  static const bool useRealAds = kReleaseMode && !forceTestAds;
 
   // Real units for Block Blast Classic Puzzle.
   static const _realBanner = 'ca-app-pub-7687233197856980/1227832357';

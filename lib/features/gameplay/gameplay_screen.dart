@@ -30,6 +30,7 @@ import '../debug/shape_gallery_screen.dart';
 import '../../app/widgets/joy_button.dart';
 import '../game_over/game_over_overlay.dart';
 import '../pause/pause_overlay.dart';
+import '../shop/not_enough_coins_dialog.dart';
 import '../shop/shop_screen.dart';
 import 'game_autosave.dart';
 import 'power_up_bar.dart';
@@ -317,14 +318,17 @@ class _GameplayScreenState extends State<GameplayScreen>
   /// was bought.
   Future<bool> _buyInGame(PowerUp powerUp) async {
     final wallet = _wallet!;
+    if (_buying) return false;
     if (!wallet.canAfford(powerUp.price)) {
-      _toast(
-        'A ${powerUp.label} costs ${powerUp.price} coins. '
-        'You have ${wallet.coins}.',
+      _buying = true;
+      await showNotEnoughCoins(
+        context,
+        item: 'A ${powerUp.label}',
+        price: powerUp.price,
       );
+      _buying = false;
       return false;
     }
-    if (_buying) return false;
     _buying = true;
     final ok = await showDialog<bool>(
       context: context,

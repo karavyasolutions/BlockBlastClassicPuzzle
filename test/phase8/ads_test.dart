@@ -106,7 +106,7 @@ Future<void> drop(
   final cell = g.width / 8;
   final target = Offset(
     g.left + x * cell + piece.shape.width * cell / 2,
-    g.top + y * cell + piece.shape.height * cell + 64, // medium lift
+    g.top + y * cell + piece.shape.height * cell + 96, // high lift (default)
   );
   final gesture = await tester.startGesture(start);
   await gesture.moveTo(Offset.lerp(start, target, 0.5)!);

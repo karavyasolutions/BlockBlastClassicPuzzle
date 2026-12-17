@@ -226,8 +226,8 @@ This is an in-game animation/state, not a separate route.
 - Tabs: Themes and Power-ups.
 - Themes: Jewel (default, free), Candy 150, Wood 200, Neon 300, Ocean 400, Galaxy 500 and Gold 600 coins. Show a live preview, price and Equipped state. Settings shows locked themes with a lock and price; tapping one opens the Shop.
 - Power-ups:
-  - Bomb: clears a 3×3 area; baseline price 120 coins.
-  - Shuffle: generates a new set of pieces; baseline price 80 coins.
+  - Bomb: clears a 3×3 area; price 30 coins.
+  - Shuffle: generates a new set of pieces; price 30 coins.
   - Offer a free Bomb through a rewarded ad.
 - Themes are cosmetic only.
 - Power-ups may be used once each per game from a small gameplay control near the tray.

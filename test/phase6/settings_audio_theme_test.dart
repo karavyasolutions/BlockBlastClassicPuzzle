@@ -51,7 +51,7 @@ void main() {
       expect(d.soundEffects && d.music && d.vibration, isTrue);
       expect(d.showDropPreview, isTrue);
       expect(d.colorBlindSymbols || d.reduceEffects, isFalse);
-      expect(d.pieceLift, PieceLift.medium);
+      expect(d.pieceLift, PieceLift.high);
       expect(d.blockThemeId, 'jewel');
     });
 
@@ -67,7 +67,7 @@ void main() {
           colorBlindSymbols: true,
           reduceEffects: true,
           showDropPreview: false,
-          pieceLift: PieceLift.high,
+          pieceLift: PieceLift.low,
           blockThemeId: 'neon',
         ),
       );
@@ -77,7 +77,7 @@ void main() {
 
       final reloaded = SettingsRepository(store).value;
       expect(reloaded, repo.value);
-      expect(reloaded.pieceLift, PieceLift.high);
+      expect(reloaded.pieceLift, PieceLift.low);
       expect(reloaded.blockThemeId, 'neon');
       expect(reloaded.soundEffects, isTrue);
     });
@@ -86,7 +86,7 @@ void main() {
       final store = InMemoryKeyValueStore();
       await store.setString('settings.pieceLift', 'stratosphere');
       final s = SettingsRepository(store).value;
-      expect(s.pieceLift, PieceLift.medium);
+      expect(s.pieceLift, PieceLift.high);
     });
   });
 

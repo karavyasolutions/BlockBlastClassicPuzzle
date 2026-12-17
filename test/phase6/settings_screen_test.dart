@@ -264,7 +264,7 @@ void main() {
     // Invalid drop over the board: the line5 doesn't fit.
     var g = await tester.startGesture(slot(tester, 1));
     await tester.pump();
-    await g.moveTo(finger(tester, p(2, 'line5'), 0, 0, PieceLift.medium));
+    await g.moveTo(finger(tester, p(2, 'line5'), 0, 0, PieceLift.high));
     await tester.pump();
     await g.up();
     await tester.pumpAndSettle();
@@ -275,7 +275,7 @@ void main() {
     h.sound.played.clear();
     g = await tester.startGesture(slot(tester, 0));
     await tester.pump();
-    await g.moveTo(finger(tester, p(1, 'domino'), 0, 0, PieceLift.medium));
+    await g.moveTo(finger(tester, p(1, 'domino'), 0, 0, PieceLift.high));
     await tester.pump();
     await g.up();
     await tester.pumpAndSettle();

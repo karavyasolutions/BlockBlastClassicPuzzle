@@ -6,13 +6,13 @@ enum PowerUp {
     id: 'bomb',
     label: 'Bomb',
     description: 'Blast away a 3×3 area of blocks',
-    price: 120,
+    price: 30,
   ),
   shuffle(
     id: 'shuffle',
     label: 'Shuffle',
     description: 'Swap your pieces for three new ones',
-    price: 80,
+    price: 30,
   );
 
   const PowerUp({

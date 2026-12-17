@@ -13,6 +13,7 @@ class JoyButton extends StatefulWidget {
     required this.onPressed,
     this.color = GameColors.emerald,
     this.icon,
+    this.leading,
     this.height = 64,
     this.fontSize = 22,
     this.iconAbove = false,
@@ -24,6 +25,10 @@ class JoyButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final Color color;
   final IconData? icon;
+
+  /// Custom widget shown instead of [icon] (e.g. the game coin); sized to
+  /// match the label.
+  final Widget Function(double size)? leading;
 
   final double height;
   final double fontSize;
@@ -141,7 +146,10 @@ class _JoyButtonState extends State<JoyButton> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (widget.icon != null) ...[
+          if (widget.leading != null) ...[
+            widget.leading!(widget.fontSize * 1.3),
+            const SizedBox(width: 8),
+          ] else if (widget.icon != null) ...[
             Icon(widget.icon, color: textColor, size: widget.fontSize * 1.2),
             const SizedBox(width: 8),
           ],

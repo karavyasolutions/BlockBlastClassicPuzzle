@@ -70,6 +70,11 @@ android {
 
     buildTypes {
         release {
+            // Extra R8 keep rules (see the file for why).
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // Signed with the upload key when android/key.properties exists;
             // otherwise with the debug key (fine for local testing, NOT for
             // the Play Store).
