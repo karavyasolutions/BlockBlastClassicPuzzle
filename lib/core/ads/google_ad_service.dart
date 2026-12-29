@@ -12,7 +12,9 @@ import 'ad_service.dart';
 /// Ads are family-safe (rated G). Consent is gathered with Google's User
 /// Messaging Platform before any ad is requested, where the law requires it.
 class GoogleAdService implements AdService {
-  bool _canRequestAds = false;
+  /// True once consent is settled and the SDK is running. Banners listen to
+  /// it because Home is usually on screen before ads are ready.
+  final _adsReady = ValueNotifier(false);
   InterstitialAd? _interstitial;
   RewardedAd? _rewarded;
   bool _loadingInterstitial = false;
@@ -26,12 +28,12 @@ class GoogleAdService implements AdService {
   Future<void> init() async {
     try {
       await _gatherConsent();
-      _canRequestAds = await ConsentInformation.instance.canRequestAds();
-      if (!_canRequestAds) return;
+      if (!await ConsentInformation.instance.canRequestAds()) return;
       await MobileAds.instance.initialize();
       await MobileAds.instance.updateRequestConfiguration(
         RequestConfiguration(maxAdContentRating: MaxAdContentRating.g),
       );
+      _adsReady.value = true;
       _loadInterstitial();
       _loadRewarded();
     } catch (e) {
@@ -62,7 +64,7 @@ class GoogleAdService implements AdService {
   // ---- Interstitial ----
 
   void _loadInterstitial() {
-    if (!_canRequestAds || _interstitial != null || _loadingInterstitial) {
+    if (!_adsReady.value || _interstitial != null || _loadingInterstitial) {
       return;
     }
     _loadingInterstitial = true;
@@ -109,7 +111,7 @@ class GoogleAdService implements AdService {
   // ---- Rewarded ----
 
   void _loadRewarded() {
-    if (!_canRequestAds || _rewarded != null || _loadingRewarded) return;
+    if (!_adsReady.value || _rewarded != null || _loadingRewarded) return;
     _loadingRewarded = true;
     RewardedAd.load(
       adUnitId: AdConfig.rewardedUnitId,
@@ -157,8 +159,11 @@ class GoogleAdService implements AdService {
   // ---- Banner ----
 
   @override
-  Widget banner(BuildContext context) =>
-      _canRequestAds ? const _GoogleBanner() : const SizedBox.shrink();
+  Widget banner(BuildContext context) => ValueListenableBuilder(
+    valueListenable: _adsReady,
+    builder: (context, ready, _) =>
+        ready ? const _GoogleBanner() : const SizedBox.shrink(),
+  );
 }
 
 /// Screen-wide adaptive banner. Reserves its height while loading and

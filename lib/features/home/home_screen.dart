@@ -7,6 +7,7 @@ import '../../app/app_router.dart';
 import '../../app/app_services.dart';
 import '../../app/theme/app_theme.dart';
 import '../../app/theme/game_colors.dart';
+import '../../app/widgets/ad_banner.dart';
 import '../../app/widgets/block_buddy.dart';
 import '../../app/widgets/coin_pill.dart';
 import '../../app/widgets/floating_blocks.dart';
@@ -83,6 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!didPop) _onBack();
       },
       child: Scaffold(
+        bottomNavigationBar: const AdBanner(),
         body: DecoratedBox(
           decoration: AppTheme.backgroundDecoration,
           child: Stack(

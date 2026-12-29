@@ -116,18 +116,18 @@ Future<void> drop(
 }
 
 void main() {
-  testWidgets('banner on every screen except Home', (tester) async {
+  testWidgets('banner on every screen, including Home', (tester) async {
     final h = Harness();
     await h.saveGame(Board.empty(), [p(1, 'square'), null, null]);
     await h.launch(tester);
     expect(find.byType(HomeScreen), findsOneWidget);
-    expect(banner, findsNothing);
+    expect(banner, findsOneWidget, reason: 'home');
 
     for (final key in ['shop', 'settings']) {
       await tapKey(tester, key);
       expect(banner, findsOneWidget, reason: key);
       await back(tester);
-      expect(banner, findsNothing, reason: 'home after $key');
+      expect(banner, findsOneWidget, reason: 'home after $key');
     }
 
     await tester.tap(find.byTooltip('How to play'));
@@ -135,7 +135,7 @@ void main() {
     expect(banner, findsOneWidget, reason: 'how to play');
     await tester.binding.handlePopRoute(); // Android Back
     await tester.pumpAndSettle();
-    expect(banner, findsNothing, reason: 'home after how to play');
+    expect(banner, findsOneWidget, reason: 'home after how to play');
 
     await tapKey(tester, 'play');
     await tapKey(tester, 'continue-game');

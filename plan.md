@@ -501,7 +501,7 @@ Monetization must be optional and must not interrupt active gameplay.
 - Rewarded ad: free Bomb.
 - Rewarded ad: +10 coins per completed ad (the only way to earn coins after the welcome gift). The button stays hidden until ads exist.
 - Interstitial: on every Game Over (shown ~1.2 s after the board fills, once the Game Over card is up); never mid-game. (Changed from "every third Game Over".)
-- Banner: at the bottom of every screen except Home and Splash (Gameplay, Shop, Settings, Modes, How to Play). (Changed from "Home only".)
+- Banner: at the bottom of every screen except Splash (Home, Gameplay, Shop, Settings, How to Play, Privacy Policy).
 - One-time Remove Ads purchase: removes interstitial and banner, not rewarded ads.
 - Theme packs and optional power-up bundles may be added later.
 
@@ -640,7 +640,7 @@ Done when:
 Tasks:
 - Integrate a current, Flutter-compatible ad provider after checking its official documentation.
 - Implement rewarded revive, free Bomb and optional coin reward.
-- Interstitial on every Game Over; banners on every screen except Home and Splash; rewarded "Watch ad +10 coins" on the Game Over card and in the Shop.
+- Interstitial on every Game Over; banners on every screen except Splash; rewarded "Watch ad +10 coins" on the Game Over card and in the Shop.
 - Real AdMob app ID in `android/admob.properties`; real ad unit IDs in `lib/core/ads/ad_config.dart` are used in release builds only. Debug/profile builds use Google's test units.
 - Add Remove Ads purchase only if desired.
 - Add consent, privacy and test/production configuration.

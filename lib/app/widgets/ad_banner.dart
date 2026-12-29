@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_services.dart';
 
 /// Banner ad slot at the bottom of a screen. Shown on every screen except
-/// Home and Splash. Renders nothing outside the app shell (widget tests).
+/// Splash. Renders nothing outside the app shell (widget tests).
 class AdBanner extends StatelessWidget {
   const AdBanner({super.key});
 
