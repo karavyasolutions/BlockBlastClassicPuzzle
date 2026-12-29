@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/game_colors.dart';
@@ -28,7 +27,6 @@ class GameOverOverlay extends StatefulWidget {
     this.reduceEffects = false,
     this.rescues = const [],
     this.onRescue,
-    this.rewardedReady,
     this.onWatchAd,
   });
 
@@ -46,11 +44,8 @@ class GameOverOverlay extends StatefulWidget {
   final List<PowerUp> rescues;
   final ValueChanged<PowerUp>? onRescue;
 
-  /// Whether a rewarded ad can be shown; the "Watch ad" button only
-  /// appears while one is ready.
-  final ValueListenable<bool>? rewardedReady;
-
-  /// Plays a rewarded ad for coins (player-initiated only).
+  /// Plays a rewarded ad for coins (player-initiated only), or tells the
+  /// player none is available. `null` hides the button.
   final VoidCallback? onWatchAd;
 
   @override
@@ -201,27 +196,19 @@ class _GameOverOverlayState extends State<GameOverOverlay>
                             ],
                           ),
                         ],
-                        if (widget.rewardedReady != null &&
-                            widget.onWatchAd != null)
-                          ValueListenableBuilder<bool>(
-                            valueListenable: widget.rewardedReady!,
-                            builder: (context, ready, _) => ready
-                                ? Padding(
-                                    padding: const EdgeInsets.only(top: 12),
-                                    child: JoyButton(
-                                      key: const ValueKey('watch-ad'),
-                                      label:
-                                          'WATCH AD +${ShopCatalog.adRewardCoins} COINS',
-                                      icon: Icons.ondemand_video_rounded,
-                                      color: GameColors.amber,
-                                      height: 52,
-                                      fontSize: 17,
-                                      onPressed: _pressed
-                                          ? null
-                                          : widget.onWatchAd,
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
+                        if (widget.onWatchAd != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: JoyButton(
+                              key: const ValueKey('watch-ad'),
+                              label:
+                                  'WATCH AD +${ShopCatalog.adRewardCoins} COINS',
+                              icon: Icons.ondemand_video_rounded,
+                              color: GameColors.amber,
+                              height: 52,
+                              fontSize: 17,
+                              onPressed: _pressed ? null : widget.onWatchAd,
+                            ),
                           ),
                         const SizedBox(height: 20),
                         JoyButton(

@@ -499,7 +499,7 @@ Monetization must be optional and must not interrupt active gameplay.
 ### Ad placements from the source design
 - Rewarded ad: revive after Game Over.
 - Rewarded ad: free Bomb.
-- Rewarded ad: +10 coins per completed ad (the only way to earn coins after the welcome gift). The button stays hidden until ads exist.
+- Rewarded ad: +10 coins per completed ad (the only way to earn coins after the welcome gift). The button is always visible; if no ad is ready, tapping it shows a "No ad available right now" message.
 - Interstitial: on every Game Over (shown ~1.2 s after the board fills, once the Game Over card is up); never mid-game. (Changed from "every third Game Over".)
 - Banner: at the bottom of every screen except Splash (Home, Gameplay, Shop, Settings, How to Play, Privacy Policy).
 - One-time Remove Ads purchase: removes interstitial and banner, not rewarded ads.

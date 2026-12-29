@@ -352,14 +352,8 @@ class _GameplayScreenState extends State<GameplayScreen>
   }
 
   Future<void> _watchAdForCoins() async {
-    final coins = await _services?.watchAdForCoins() ?? 0;
-    if (!mounted) return;
-    if (coins > 0) {
-      _services?.audio.purchase();
-      _toast('+$coins coins! Thanks for watching.');
-    } else {
-      _toast('No coins this time: the ad was closed early.');
-    }
+    final message = await _services?.watchAdWithMessage();
+    if (mounted && message != null) _toast(message);
   }
 
   /// Board tapped while the Bomb is armed.
@@ -442,7 +436,6 @@ class _GameplayScreenState extends State<GameplayScreen>
                 ? GameOverOverlay(
                     rescues: _rescues,
                     onRescue: _onPowerUp,
-                    rewardedReady: _services?.ads.rewardedReady,
                     onWatchAd: _services == null ? null : _watchAdForCoins,
                     score: _game.score,
                     bestScore: _game.bestScore,

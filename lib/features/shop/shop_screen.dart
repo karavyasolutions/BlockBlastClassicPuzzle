@@ -69,15 +69,9 @@ class _ShopScreenState extends State<ShopScreen> {
     if (_busy) return;
     _busy = true;
     final services = AppScope.of(context);
-    final coins = await services.watchAdForCoins();
+    final message = await services.watchAdWithMessage();
     _busy = false;
-    if (!mounted) return;
-    if (coins > 0) {
-      services.audio.purchase();
-      _toast('+$coins coins! Thanks for watching.');
-    } else {
-      _toast('No coins this time: the ad was closed early.');
-    }
+    if (mounted && message != null) _toast(message);
   }
 
   Future<void> _buyTheme(BlockTheme theme) async {
@@ -176,12 +170,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   children: [
-                    ValueListenableBuilder<bool>(
-                      valueListenable: services.ads.rewardedReady,
-                      builder: (context, ready, _) => ready
-                          ? _WatchAdCard(onWatch: _watchAd)
-                          : const SizedBox.shrink(),
-                    ),
+                    _WatchAdCard(onWatch: _watchAd),
                     ...switch (_tab) {
                       ShopTab.themes => [
                         for (final theme in BlockTheme.all)
@@ -491,8 +480,8 @@ class _PriceButton extends StatelessWidget {
   }
 }
 
-/// "Watch a short ad, get 10 coins" offer. Only shown while an ad is ready,
-/// and only plays when the player taps it.
+/// "Watch a short ad, get 10 coins" offer. Always shown; tapping it without
+/// a loaded ad shows a message instead.
 class _WatchAdCard extends StatelessWidget {
   const _WatchAdCard({required this.onWatch});
 

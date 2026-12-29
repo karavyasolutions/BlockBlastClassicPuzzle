@@ -213,7 +213,7 @@ void main() {
     );
   });
 
-  testWidgets('Shop: watch an ad for 10 coins; hidden when no ad is ready', (
+  testWidgets('Shop: watch an ad for 10 coins; message when none ready', (
     tester,
   ) async {
     final h = Harness(coins: 140);
@@ -229,7 +229,42 @@ void main() {
 
     h.ads.rewardedAvailable = false;
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('shop-watch-ad')), findsNothing);
+    await tester.drag(find.byType(ListView), const Offset(0, 2000));
+    await tester.pumpAndSettle(); // back to the top of the list
+    // No ad loaded: the button stays and explains instead of paying.
+    final coins = h.services.wallet.coins;
+    await tapKey(tester, 'shop-watch-ad');
+    expect(find.textContaining('No ad available right now'), findsOneWidget);
+    expect(h.services.wallet.coins, coins);
+  });
+
+  testWidgets('game over and not-enough popup explain a missing ad', (
+    tester,
+  ) async {
+    final h = Harness(coins: 100);
+    h.ads.rewardedAvailable = false;
+    await h.saveGame(onlyDominoFits(), [
+      p(1, 'line5'),
+      p(2, 'big_square'),
+      null,
+    ]);
+    await h.launch(tester);
+    await tapKey(tester, 'shop');
+    await tapKey(tester, 'shop-theme-candy');
+    await tapKey(tester, 'not-enough-watch-ad');
+    expect(find.textContaining('No ad available right now'), findsOneWidget);
+    expect(h.services.wallet.coins, 100);
+    await back(tester);
+    await tester.pump(const Duration(seconds: 3)); // first message leaves
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No ad available right now'), findsNothing);
+
+    await tapKey(tester, 'play');
+    await tapKey(tester, 'continue-game');
+    await tapKey(tester, 'watch-ad');
+    expect(find.textContaining('No ad available right now'), findsOneWidget);
+    expect(h.services.wallet.coins, 100);
+    expect(h.ads.rewardedShown, 0);
   });
 
   test('watchAdForCoins pays only when the reward is earned', () async {

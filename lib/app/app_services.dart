@@ -102,6 +102,21 @@ class AppServices {
     }
   }
 
+  /// Runs [watchAdForCoins] for a "Watch ad" button and returns the message
+  /// to show the player, or `null` if an ad is already playing.
+  Future<String?> watchAdWithMessage() async {
+    if (_watchingAd) return null;
+    final ready = ads.rewardedReady.value;
+    final coins = await watchAdForCoins();
+    if (coins > 0) {
+      audio.purchase();
+      return '+$coins coins! Thanks for watching.';
+    }
+    return ready
+        ? 'No coins this time: the ad was closed early.'
+        : 'No ad available right now. Please try again in a moment.';
+  }
+
   bool get reduceEffects => settings.value.reduceEffects;
 
   /// Equipped block theme, with colour-blind symbols if enabled.

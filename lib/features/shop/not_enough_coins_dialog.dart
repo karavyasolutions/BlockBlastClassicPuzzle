@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_services.dart';
@@ -8,9 +7,9 @@ import '../../app/widgets/coin_pill.dart';
 import '../../app/widgets/joy_button.dart';
 import '../../data/models/shop_catalog.dart';
 
-/// Shows the "Not enough coins!" popup for [item] costing [price]. When a
-/// rewarded ad is ready, the popup offers it (+10 coins); the ad only plays
-/// if the player taps that button.
+/// Shows the "Not enough coins!" popup for [item] costing [price]. The
+/// popup offers a rewarded ad (+10 coins); it only plays if the player taps
+/// that button, and a message is shown when no ad is available.
 Future<void> showNotEnoughCoins(
   BuildContext context, {
   required String item,
@@ -23,22 +22,16 @@ Future<void> showNotEnoughCoins(
       item: item,
       price: price,
       coins: services.wallet.coins,
-      adReady: services.ads.rewardedReady,
     ),
   );
   if (watch != true || !context.mounted) return;
-  final earned = await services.watchAdForCoins();
-  if (!context.mounted) return;
-  if (earned > 0) services.audio.purchase();
+  final message = await services.watchAdWithMessage();
+  if (message == null || !context.mounted) return;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: Text(
-          earned > 0
-              ? '+$earned coins! Thanks for watching.'
-              : 'No coins this time: the ad was closed early.',
-        ),
+        content: Text(message),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
@@ -52,14 +45,12 @@ class NotEnoughCoinsDialog extends StatelessWidget {
     required this.item,
     required this.price,
     required this.coins,
-    required this.adReady,
   });
 
   /// What the player tried to get, e.g. "A Bomb" or "Candy theme".
   final String item;
   final int price;
   final int coins;
-  final ValueListenable<bool> adReady;
 
   @override
   Widget build(BuildContext context) {
@@ -100,22 +91,17 @@ class NotEnoughCoinsDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            ValueListenableBuilder<bool>(
-              valueListenable: adReady,
-              builder: (context, ready, _) => ready
-                  ? Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: JoyButton(
-                        key: const ValueKey('not-enough-watch-ad'),
-                        label: 'WATCH AD +${ShopCatalog.adRewardCoins}',
-                        icon: Icons.ondemand_video_rounded,
-                        color: GameColors.emerald,
-                        height: 56,
-                        fontSize: 18,
-                        onPressed: () => Navigator.of(context).pop(true),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: JoyButton(
+                key: const ValueKey('not-enough-watch-ad'),
+                label: 'WATCH AD +${ShopCatalog.adRewardCoins}',
+                icon: Icons.ondemand_video_rounded,
+                color: GameColors.emerald,
+                height: 56,
+                fontSize: 18,
+                onPressed: () => Navigator.of(context).pop(true),
+              ),
             ),
             JoyButton(
               key: const ValueKey('not-enough-ok'),

@@ -19,6 +19,8 @@ class GoogleAdService implements AdService {
   RewardedAd? _rewarded;
   bool _loadingInterstitial = false;
   bool _loadingRewarded = false;
+  bool _starting = false;
+  Timer? _rewardedRetry;
   final _rewardedReady = ValueNotifier(false);
 
   @override
@@ -26,6 +28,8 @@ class GoogleAdService implements AdService {
 
   @override
   Future<void> init() async {
+    if (_starting || _adsReady.value) return;
+    _starting = true;
     try {
       await _gatherConsent();
       if (!await ConsentInformation.instance.canRequestAds()) return;
@@ -38,6 +42,8 @@ class GoogleAdService implements AdService {
       _loadRewarded();
     } catch (e) {
       debugPrint('Ads unavailable: $e');
+    } finally {
+      _starting = false;
     }
   }
 
@@ -125,7 +131,9 @@ class GoogleAdService implements AdService {
         onAdFailedToLoad: (error) {
           _loadingRewarded = false;
           debugPrint('Rewarded failed to load: ${error.message}');
-          Timer(AdConfig.retryDelay, _loadRewarded);
+          // One pending retry at most, however often the player taps.
+          _rewardedRetry?.cancel();
+          _rewardedRetry = Timer(AdConfig.retryDelay, _loadRewarded);
         },
       ),
     );
@@ -135,7 +143,8 @@ class GoogleAdService implements AdService {
   Future<bool> showRewarded() {
     final ad = _rewarded;
     if (ad == null) {
-      _loadRewarded();
+      // Start-up may have failed (e.g. first launch offline): try again.
+      _adsReady.value ? _loadRewarded() : unawaited(init());
       return Future.value(false);
     }
     _rewarded = null;
