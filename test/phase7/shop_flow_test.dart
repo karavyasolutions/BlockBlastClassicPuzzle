@@ -42,7 +42,7 @@ class Harness {
     tester.view.physicalSize = const Size(393, 852);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      BlockBlastApp(
+      PlocksyBlocksApp(
         loadServices: () async => services = AppServices.withStore(
           store,
           sound: sound,
@@ -193,7 +193,7 @@ void main() {
     await tapKey(tester, 'continue-game');
 
     await tapKey(tester, 'powerup-bomb');
-    expect(find.text('TAP BLOCKS TO BLAST!'), findsOneWidget);
+    expect(find.text('TAP BLOCKS TO CLEAR!'), findsOneWidget);
     await tester.tapAt(cellCentre(tester, 3, 3));
     await tester.pumpAndSettle();
 
@@ -203,12 +203,12 @@ void main() {
     expect(board.isOccupied(0, 0), isTrue);
     expect(h.services.wallet.stock(PowerUp.bomb), 1);
     expect(h.sound.played, contains('big_clear.wav'));
-    expect(find.text('TAP BLOCKS TO BLAST!'), findsNothing);
+    expect(find.text('TAP BLOCKS TO CLEAR!'), findsNothing);
 
     // Once per game, even with one left in stock.
     await tapKey(tester, 'powerup-bomb');
     expect(find.text('Bomb already used this game.'), findsOneWidget);
-    expect(find.text('TAP BLOCKS TO BLAST!'), findsNothing);
+    expect(find.text('TAP BLOCKS TO CLEAR!'), findsNothing);
     expect(h.services.wallet.stock(PowerUp.bomb), 1);
   });
 
@@ -221,11 +221,11 @@ void main() {
     await tapKey(tester, 'powerup-bomb');
     await tester.tapAt(cellCentre(tester, 6, 6));
     await tester.pumpAndSettle();
-    expect(find.text('Tap where there are blocks to blast!'), findsOneWidget);
+    expect(find.text('Tap where there are blocks to clear!'), findsOneWidget);
     expect(h.services.wallet.stock(PowerUp.bomb), 1);
     // Tap the button again to cancel.
     await tapKey(tester, 'powerup-bomb');
-    expect(find.text('TAP BLOCKS TO BLAST!'), findsNothing);
+    expect(find.text('TAP BLOCKS TO CLEAR!'), findsNothing);
     expect(h.services.wallet.stock(PowerUp.bomb), 1);
   });
 
@@ -247,7 +247,7 @@ void main() {
     await tapKey(tester, 'not-enough-watch-ad');
     expect(find.byKey(const ValueKey('not-enough-coins')), findsNothing);
     expect(h.services.wallet.coins, 30); // +10 from the ad
-    expect(find.text('TAP BLOCKS TO BLAST!'), findsNothing); // not bought
+    expect(find.text('TAP BLOCKS TO CLEAR!'), findsNothing); // not bought
 
     await tapKey(tester, 'powerup-shuffle'); // now affordable: offer to buy
     await tapKey(tester, 'confirm-buy');

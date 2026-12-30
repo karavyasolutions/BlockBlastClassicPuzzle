@@ -11,7 +11,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 void main() {
   setUp(() {
     PackageInfo.setMockInitialValues(
-      appName: 'Block Blast Classic Puzzle',
+      appName: 'Plocksy Blocks',
       packageName: 'test',
       version: '0.1.0',
       buildNumber: '1',
@@ -26,7 +26,7 @@ void main() {
       addTearDown(tester.view.reset);
       final store = InMemoryKeyValueStore()..values['tutorial_seen'] = 1;
       await tester.pumpWidget(
-        BlockBlastApp(
+        PlocksyBlocksApp(
           loadServices: () async => AppServices.withStore(
             store,
             reduceEffects: true,

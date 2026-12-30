@@ -10,7 +10,7 @@ abstract final class FeedbackText {
       1 => 'Nice!',
       2 => 'Great!',
       3 => 'Awesome!',
-      _ => 'Blast!',
+      _ => 'Superb!',
     };
   }
 

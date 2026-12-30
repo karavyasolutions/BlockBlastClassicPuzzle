@@ -5,7 +5,7 @@ enum PowerUp {
   bomb(
     id: 'bomb',
     label: 'Bomb',
-    description: 'Blast away a 3×3 area of blocks',
+    description: 'Clear a 3×3 area of blocks',
     price: 30,
   ),
   shuffle(

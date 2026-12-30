@@ -46,7 +46,7 @@ class Harness {
     tester.view.physicalSize = const Size(393, 852);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      BlockBlastApp(
+      PlocksyBlocksApp(
         loadServices: () async {
           services = AppServices.withStore(
             store,
@@ -121,7 +121,7 @@ Offset finger(WidgetTester tester, Piece piece, int x, int y, PieceLift lift) {
 void main() {
   setUp(() {
     PackageInfo.setMockInitialValues(
-      appName: 'Block Blast Classic Puzzle',
+      appName: 'Plocksy Blocks',
       packageName: 'test',
       version: '0.1.0',
       buildNumber: '1',

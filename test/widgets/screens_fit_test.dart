@@ -59,7 +59,7 @@ void main() {
       }
 
       await tester.pumpWidget(
-        BlockBlastApp(
+        PlocksyBlocksApp(
           loadServices: () async => AppServices.withStore(
             store,
             reduceEffects: true,

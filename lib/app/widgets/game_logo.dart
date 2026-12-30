@@ -4,8 +4,8 @@ import '../../game/widgets/outlined_text.dart';
 import '../theme/game_colors.dart';
 import '../theme/typography.dart';
 
-/// Original text logo: "BLOCK BLAST" with each letter in a jewel colour and
-/// a "CLASSIC PUZZLE" ribbon underneath.
+/// Original text logo: "PLOCKSY BLOCKS" with each letter in a jewel colour and
+/// a "JEWEL PUZZLE" ribbon underneath.
 class GameLogo extends StatelessWidget {
   const GameLogo({super.key, this.size = 48});
 
@@ -37,7 +37,7 @@ class GameLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Block Blast Classic Puzzle',
+      label: 'Plocksy Blocks',
       header: true,
       excludeSemantics: true,
       child: FittedBox(
@@ -45,8 +45,8 @@ class GameLogo extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _word('BLOCK', 0),
-            _word('BLAST', 3),
+            _word('PLOCKSY', 0),
+            _word('BLOCKS', 3),
             SizedBox(height: size * 0.12),
             DecoratedBox(
               decoration: BoxDecoration(
@@ -59,7 +59,7 @@ class GameLogo extends StatelessWidget {
                   vertical: size * 0.08,
                 ),
                 child: Text(
-                  'CLASSIC PUZZLE',
+                  'JEWEL PUZZLE',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: size * 0.3,

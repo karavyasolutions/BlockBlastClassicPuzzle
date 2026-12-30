@@ -17,10 +17,10 @@ abstract final class AdConfig {
   /// Real ads only in release builds (unless [forceTestAds]).
   static const bool useRealAds = kReleaseMode && !forceTestAds;
 
-  // Real units for Block Blast Classic Puzzle.
-  static const _realBanner = 'ca-app-pub-7687233197856980/1227832357';
-  static const _realInterstitial = 'ca-app-pub-7687233197856980/9632760972';
-  static const _realRewarded = 'ca-app-pub-7687233197856980/7760296167';
+  // Real units for Plocksy Blocks.
+  static const _realBanner = 'ca-app-pub-7687233197856980/1024776083';
+  static const _realInterstitial = 'ca-app-pub-7687233197856980/8244790557';
+  static const _realRewarded = 'ca-app-pub-7687233197856980/6632325983';
 
   // Google's official test units.
   static const _testBanner = 'ca-app-pub-3940256099942544/9214589741';
@@ -39,6 +39,9 @@ abstract final class AdConfig {
   static const String rewardedUnitId = useRealAds
       ? _realRewarded
       : _testRewarded;
+
+  /// A full-screen ad is shown on every this-many-th Game Over.
+  static const int gameOversPerAd = 5;
 
   /// Delay after the board fills up before the full-screen ad, so the
   /// final move and Game Over card are seen first.

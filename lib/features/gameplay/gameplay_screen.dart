@@ -157,12 +157,16 @@ class _GameplayScreenState extends State<GameplayScreen>
       _gameOverSound = Timer(const Duration(milliseconds: 700), () {
         if (mounted && _game.isGameOver) _services?.audio.gameOver();
       });
-      // Full-screen ad on every game over, once the Game Over card is up;
-      // when it closes the player is back on the card.
+      // Full-screen ad on every 5th game over (AdConfig.gameOversPerAd),
+      // once the Game Over card is up; when it closes the player is back on
+      // the card.
+      _services?.gameOverAds.recordGameOver();
       _gameOverAd = Timer(AdConfig.gameOverAdDelay, () {
-        if (mounted && _game.isGameOver && !_leaving) {
-          _services?.ads.showInterstitial();
+        final services = _services;
+        if (services == null || !mounted || !_game.isGameOver || _leaving) {
+          return;
         }
+        if (services.gameOverAds.takeDueAd()) services.ads.showInterstitial();
       });
     }
     _wasGameOver = over;
@@ -371,7 +375,7 @@ class _GameplayScreenState extends State<GameplayScreen>
     );
     if (!_game.useBomb(cell)) {
       _services?.audio.invalid();
-      _toast('Tap where there are blocks to blast!');
+      _toast('Tap where there are blocks to clear!');
       return;
     }
     wallet.consumePowerUp(PowerUp.bomb);
@@ -490,7 +494,9 @@ class _GameplayScreenState extends State<GameplayScreen>
                           tooltip: 'Pause',
                           onPressed: _pause,
                         ),
-                        trailing: kDebugMode
+                        trailing:
+                            kDebugMode &&
+                                !const bool.fromEnvironment('STORE_SHOTS')
                             ? _DebugMenu(
                                 onNewTray: () {
                                   if (!_drag.isBusy) {
@@ -641,7 +647,7 @@ class _BombTargetLayer extends StatelessWidget {
                 child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                   child: Text(
-                    'TAP BLOCKS TO BLAST!',
+                    'TAP BLOCKS TO CLEAR!',
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w900,

@@ -369,7 +369,7 @@ class FeatureGraphic extends StatelessWidget {
               GameLogo(size: 92),
               SizedBox(height: 22),
               Text(
-                'Drag, drop & blast the lines!',
+                'Drag, drop & fill the lines!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: AppFonts.display,

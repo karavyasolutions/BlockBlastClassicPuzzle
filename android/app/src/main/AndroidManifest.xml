@@ -2,7 +2,7 @@
     <!-- Needed to load ads (release builds don't add it automatically). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="Block Blast Classic Puzzle"
+        android:label="Plocksy Blocks"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- AdMob app ID, from android/admob.properties (see app/build.gradle.kts). -->

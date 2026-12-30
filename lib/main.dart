@@ -6,5 +6,5 @@ import 'app/app.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
-  runApp(const BlockBlastApp());
+  runApp(const PlocksyBlocksApp());
 }

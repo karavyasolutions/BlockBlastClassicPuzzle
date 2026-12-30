@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/ads/ad_service.dart';
+import '../core/ads/game_over_ad_counter.dart';
 import '../core/ads/google_ad_service.dart';
 
 import '../core/audio/game_audio.dart';
@@ -24,6 +25,7 @@ class AppServices {
     required this.audio,
     required this.haptics,
     required this.ads,
+    required this.gameOverAds,
   });
 
   /// Opens local storage and audio. Neither may block play: without
@@ -76,6 +78,7 @@ class AppServices {
       ),
       haptics: GameHaptics(settings: settings, perform: haptics),
       ads: ads ?? FakeAdService(),
+      gameOverAds: GameOverAdCounter(store),
     );
   }
 
@@ -85,6 +88,7 @@ class AppServices {
   final GameAudio audio;
   final GameHaptics haptics;
   final AdService ads;
+  final GameOverAdCounter gameOverAds;
   bool _watchingAd = false;
 
   /// Plays a rewarded ad; adds the coins only if the player earned them.

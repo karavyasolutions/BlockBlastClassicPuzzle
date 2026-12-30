@@ -1,4 +1,4 @@
-package com.karavyasolutions.blockblastclassicpuzzle
+package com.karavyasolutions.plocksyblocks
 
 import io.flutter.embedding.android.FlutterActivity
 

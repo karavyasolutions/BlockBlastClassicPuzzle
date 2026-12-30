@@ -7,8 +7,8 @@ import 'theme/app_theme.dart';
 
 /// Root widget. Local data loads while the splash is visible; every route
 /// then gets [AppServices] through [AppScope].
-class BlockBlastApp extends StatefulWidget {
-  const BlockBlastApp({
+class PlocksyBlocksApp extends StatefulWidget {
+  const PlocksyBlocksApp({
     super.key,
     this.loadServices = AppServices.load,
     this.splashMinDuration = const Duration(milliseconds: 1200),
@@ -19,10 +19,10 @@ class BlockBlastApp extends StatefulWidget {
   final Duration splashMinDuration;
 
   @override
-  State<BlockBlastApp> createState() => _BlockBlastAppState();
+  State<PlocksyBlocksApp> createState() => _PlocksyBlocksAppState();
 }
 
-class _BlockBlastAppState extends State<BlockBlastApp>
+class _PlocksyBlocksAppState extends State<PlocksyBlocksApp>
     with WidgetsBindingObserver {
   late final Future<AppServices> _services;
   AppServices? _loaded;
@@ -64,7 +64,7 @@ class _BlockBlastAppState extends State<BlockBlastApp>
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Block Blast Classic Puzzle',
+      title: 'Plocksy Blocks',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       builder: (context, child) {

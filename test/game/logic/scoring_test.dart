@@ -314,7 +314,7 @@ void main() {
       expect(FeedbackText.headline(withLines(1)), 'Nice!');
       expect(FeedbackText.headline(withLines(2)), 'Great!');
       expect(FeedbackText.headline(withLines(3)), 'Awesome!');
-      expect(FeedbackText.headline(withLines(4)), 'Blast!');
+      expect(FeedbackText.headline(withLines(4)), 'Superb!');
       expect(FeedbackText.headline(withLines(1, perfect: true)), 'Perfect!');
       expect(FeedbackText.isBigClear(withLines(2)), isFalse);
       expect(FeedbackText.isBigClear(withLines(3)), isTrue);

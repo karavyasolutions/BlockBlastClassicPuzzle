@@ -58,7 +58,7 @@ Future<void> launch(
   tester.view.physicalSize = const Size(393, 852);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    BlockBlastApp(
+    PlocksyBlocksApp(
       loadServices: () async =>
           AppServices.withStore(store, reduceEffects: true),
       splashMinDuration: splash,

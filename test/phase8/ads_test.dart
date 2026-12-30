@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jewel_lines/app/app.dart';
 import 'package:jewel_lines/app/app_services.dart';
 import 'package:jewel_lines/core/ads/ad_service.dart';
+import 'package:jewel_lines/core/ads/game_over_ad_counter.dart';
 import 'package:jewel_lines/core/audio/sound_backend.dart';
 import 'package:jewel_lines/data/local/key_value_store.dart';
 import 'package:jewel_lines/data/models/game_snapshot.dart';
@@ -41,7 +42,7 @@ class Harness {
     tester.view.physicalSize = const Size(393, 852);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      BlockBlastApp(
+      PlocksyBlocksApp(
         loadServices: () async => services = AppServices.withStore(
           store,
           sound: sound,
@@ -145,36 +146,63 @@ void main() {
     expect(banner, findsOneWidget, reason: 'paused');
   });
 
-  testWidgets('full-screen ad plays on every game over', (tester) async {
-    final h = Harness();
-    // A domino at (0,0) clears nothing and leaves only isolated holes, so
-    // the big square can't fit anywhere: game over.
-    await h.saveGame(onlyDominoFits(), [
-      p(1, 'domino'),
-      p(2, 'big_square'),
-      null,
-    ]);
-    await h.launch(tester);
-    await tapKey(tester, 'play');
-    await tapKey(tester, 'continue-game');
-    expect(h.ads.interstitialsShown, 0);
+  // Earlier game overs since the last ad → ads shown after one more.
+  for (final (earlier, ads, saved) in [(0, 0, 1), (3, 0, 4), (4, 1, 0)]) {
+    testWidgets('game over number ${earlier + 1} shows $ads full-screen ads', (
+      tester,
+    ) async {
+      final h = Harness();
+      h.store.values['ads.game_overs_since_ad'] = earlier;
+      // A domino at (0,0) clears nothing and leaves only isolated holes, so
+      // the big square can't fit anywhere: game over.
+      await h.saveGame(onlyDominoFits(), [
+        p(1, 'domino'),
+        p(2, 'big_square'),
+        null,
+      ]);
+      await h.launch(tester);
+      await tapKey(tester, 'play');
+      await tapKey(tester, 'continue-game');
 
-    await drop(tester, 0, p(1, 'domino'), 0, 0);
-    expect(find.byType(GameOverOverlay), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 1300));
-    expect(h.ads.interstitialsShown, 1); // once, after the card appears
+      expect(h.ads.interstitialsShown, 0);
+      await drop(tester, 0, p(1, 'domino'), 0, 0);
+      expect(find.byType(GameOverOverlay), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 1300));
+      expect(h.ads.interstitialsShown, ads);
+      expect(h.store.values['ads.game_overs_since_ad'], saved);
 
-    // Play Again starts a fresh game without another ad.
-    await tapKey(tester, 'play-again');
-    expect(find.byType(GameOverOverlay), findsNothing);
-    await tester.pump(const Duration(seconds: 2));
-    expect(h.ads.interstitialsShown, 1);
+      // Play Again starts a fresh game without another ad.
+      await tapKey(tester, 'play-again');
+      expect(find.byType(GameOverOverlay), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+      expect(h.ads.interstitialsShown, ads);
+    });
+  }
+
+  test('ad due on every 5th game over, also across restarts', () {
+    final store = InMemoryKeyValueStore();
+    final shownOn = <int>[];
+    for (var i = 1; i <= 15; i++) {
+      final counter = GameOverAdCounter(store)..recordGameOver(); // restart
+      if (counter.takeDueAd()) shownOn.add(i);
+    }
+    expect(shownOn, [5, 10, 15]);
+  });
+
+  test('a skipped ad stays due for the next game over', () {
+    final counter = GameOverAdCounter(InMemoryKeyValueStore());
+    for (var i = 0; i < 6; i++) {
+      counter.recordGameOver(); // left the 5th card before the ad
+    }
+    expect(counter.takeDueAd(), isTrue);
+    expect(counter.takeDueAd(), isFalse);
   });
 
   testWidgets('no full-screen ad when a game is already over on resume', (
     tester,
   ) async {
     final h = Harness();
+    h.store.values['ads.game_overs_since_ad'] = 5; // an ad is due
     await h.saveGame(onlyDominoFits(), [
       p(1, 'line5'),
       p(2, 'big_square'),
