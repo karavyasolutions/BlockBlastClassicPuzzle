@@ -59,7 +59,7 @@ Data is encrypted in transit. Check this list against Google's current page,
 ## 5. Upload the release
 
 - Upload the .aab, not the .apk. The .apk is only for installing on a phone.
-- Version 1.0.1, version code 2. Every later upload needs a higher code.
+- Version 1.0.0, version code 1. Every later upload needs a higher code.
 - Release notes: "First release of Plocksy Blocks. Enjoy!"
 - Use a testing track first if you can. Play Console tells you if your account
   must run a closed test before production.
